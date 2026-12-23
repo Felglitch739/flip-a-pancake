@@ -16,11 +16,16 @@ Full design: `docs/GAME_CONTEXT.md`. Agent contract: `AGENTS.md`. How we operate
    cd flip-a-pancake
    ```
 2. Install [Rojo 7.8.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.8.1) and run `rojo plugin install` to install the matching Studio plugin.
-3. In the repo root, start Rojo:
+3. For a fresh local place, run this from the repo root:
+   ```powershell
+   New-Item -ItemType Directory -Path build -Force | Out-Null
+   rojo build --output "build/Flip a Pancake.rbxlx"
+   ```
+   Then start Rojo:
    ```bash
    rojo serve
    ```
-4. Open the place in Roblox Studio, connect the Rojo plugin, and sync.
+4. Open `build/Flip a Pancake.rbxlx` in Roblox Studio, connect the Rojo plugin to localhost:34872, and sync. The generated build directory is local and Git-ignored.
    `default.project.json` maps:
    - `src/server` → ServerScriptService.Server
    - `src/client` → StarterPlayer.StarterPlayerScripts.Client

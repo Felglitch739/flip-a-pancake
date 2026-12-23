@@ -1,7 +1,7 @@
 # Modules — one per session, in order
 Status: TODO | DOING | DONE (date) | BLOCKED (why)
 
-Setup (2026-12-23): repository and Rojo setup authorized. Every game module remains TODO. Use GAME_CONTEXT.md for the current slot, rarity, and pity requirements.
+Setup (2026-12-23): VERIFIED. Private GitHub main initialized and synchronized; Rojo 7.8.1 CLI and plugin installed; project builds; server responds at localhost:34872; Studio MCP sees the real local place; file-to-Studio live sync verified by creating and deleting a temporary empty folder. Every game module remains TODO. Use GAME_CONTEXT.md for the current slot, rarity, and pity requirements.
 
 ## M01 DataService (server)
 Status: TODO
