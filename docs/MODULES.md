@@ -9,7 +9,7 @@ ProfileStore wrapper. Load/save Syrup, critters, upgrades, rebirth,
 lastSeen. Contract: GetProfile(player) -> profile | nil.
 NOT: no game logic, no UI. Test: join/leave/rejoin keeps data;
 kill server mid-save, data survives.
-Design follow-up (pending, separate scoped session): reconcile existing profiles for separate pet inventory, pet slots, Force, fusion, group reward and pity-related data once contracts are approved. Preserve the original M01 status and existing player data.
+Design follow-up: DONE (2026-12-23) — reconciled v2 schema on `FlipAPancake_PlayerData_v1` for separate critter/pet inventories and equipment, `Force`, `Upgrades.Training`, `UnlockedZones`, `Pity`, `Purchases` (paid pet slots + processed receipts), `Rewards`, and `Obby`. Preserves original M01 status and existing player data.
 
 ## M02 FlipService (server) + timing bar (client)
 Status: TODO

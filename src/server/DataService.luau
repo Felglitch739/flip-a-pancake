@@ -4,17 +4,28 @@ local Players = game:GetService("Players")
 
 local ProfileStore = require(script.Parent.ProfileStore)
 
-export type UpgradesData = {
-	Pan: number,
-	Batter: number,
-	Slots: number,
-}
+export type CritterEntry = { Id: string, Size: string, Skin: string }
+export type PetEntry = { Id: string, Evolution: string }
+export type UpgradesData = { Pan: number, Batter: number, Slots: number, Training: number }
+export type PurchasesData = { ExtraPetSlots: number, ProcessedReceipts: { [string]: boolean } }
+export type PityData = { Critters: { [string]: number }, Pets: { [string]: number } }
+export type RewardsData = { GroupClaimed: boolean }
+export type ObbyData = { LastClaimAt: number, LuckBoostUntil: number }
 
 export type ProfileData = {
 	Syrup: number,
-	Critters: { ProfileStore.JSONAcceptable },
+	Critters: { [string]: CritterEntry },
+	EquippedCritters: { string },
+	Pets: { [string]: PetEntry },
+	EquippedPets: { string },
+	Force: number,
 	Upgrades: UpgradesData,
 	Rebirth: number,
+	UnlockedZones: { [string]: boolean },
+	Pity: PityData,
+	Purchases: PurchasesData,
+	Rewards: RewardsData,
+	Obby: ObbyData,
 	LastSeen: number,
 }
 
@@ -25,12 +36,17 @@ local STORE_NAME = "FlipAPancake_PlayerData_v1"
 local PROFILE_TEMPLATE: ProfileData = {
 	Syrup = 0,
 	Critters = {},
-	Upgrades = {
-		Pan = 1,
-		Batter = 1,
-		Slots = 3,
-	},
+	EquippedCritters = {},
+	Pets = {},
+	EquippedPets = {},
+	Force = 0,
+	Upgrades = { Pan = 1, Batter = 1, Slots = 3, Training = 1 },
 	Rebirth = 0,
+	UnlockedZones = { Breakfast = true },
+	Pity = { Critters = {}, Pets = {} },
+	Purchases = { ExtraPetSlots = 0, ProcessedReceipts = {} },
+	Rewards = { GroupClaimed = false },
+	Obby = { LastClaimAt = 0, LuckBoostUntil = 0 },
 	LastSeen = 0,
 }
 
@@ -52,6 +68,13 @@ local function disconnectList(list: { { Disconnect: (self: any) -> () } }?)
 	end
 end
 
+local function reconcileData(data: ProfileData)
+	data.UnlockedZones.Breakfast = true
+	data.Upgrades.Slots = math.max(3, data.Upgrades.Slots)
+	data.Upgrades.Training = math.max(1, data.Upgrades.Training)
+	data.Purchases.ExtraPetSlots = math.clamp(data.Purchases.ExtraPetSlots, 0, 5)
+end
+
 local function loadProfile(player: Player)
 	local key = "Player_" .. tostring(player.UserId)
 	local params = {
@@ -70,6 +93,7 @@ local function loadProfile(player: Player)
 
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
+	reconcileData(profile.Data)
 
 	local connections: { { Disconnect: (self: any) -> () } } = {}
 
