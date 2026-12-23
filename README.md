@@ -6,7 +6,7 @@ Two-person, part-time, async team:
 - **Felix** — systems / server, weekdays
 - **Leo (Leonardo)** — art / UI / thumbnail, nights a little + weekends more
 
-Full design: `docs/GAME_CONTEXT.md`. Agent contract: `AGENTS.md`. How we operate: `docs/OPERATING_MODEL.md`. Leo start here: `docs/LEO_ONBOARDING.md`.
+Map and district layout: `docs/MAP_SPEC.md`. Full design: `docs/GAME_CONTEXT.md`. Agent contract: `AGENTS.md`. How we operate: `docs/OPERATING_MODEL.md`. Leo start here: `docs/LEO_ONBOARDING.md`.
 
 ## Setup (first time, ~15 min)
 
@@ -54,4 +54,4 @@ Felix owns systems modules (M01–M03, M05, M11); Leo owns art/UI modules (M04 U
 
 ## What is NOT in the MVP
 
-Trading, pets following, minigames, second currency. See `docs/GAME_CONTEXT.md`.
+Trading, PvP, additional minigames beyond the Mini Obby, second currency. Companion pets and flour bags are in the MVP. See `docs/GAME_CONTEXT.md`.

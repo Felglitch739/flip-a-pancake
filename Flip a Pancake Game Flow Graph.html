@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Flip a Pancake — Grafo de flujo del juego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff7e8; --bg2:#ffe9c7; --card:#fffdf7; --ink:#3b2314; --muted:#7a5a44;
+  --line:#3b2314; --gold:#f5a623; --pancake:#ffcf6b; --syrup:#b45f06; --berry:#e84a7f;
+  --mint:#2fbfa5; --sky:#3aa7e8; --grape:#7c5cd6; --choco:#5b3423; --good:#2e9e5b;
+  --shadow:0 4px 0 var(--line); --radius:20px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#221610;--bg2:#2e1d13;--card:#332116;--ink:#fff1dc;--muted:#d8b894;--line:#120a06;--shadow:0 4px 0 #120a06}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;background:
+  radial-gradient(circle at 12% -5%,rgba(245,166,35,.35),transparent 34rem),
+  radial-gradient(circle at 95% 8%,rgba(232,74,127,.20),transparent 30rem),var(--bg);
+  color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+h1,h2,h3,.display{font-family:"Baloo 2",Nunito,sans-serif;line-height:.98;margin:0}
+p{line-height:1.55}
+button{font:inherit;cursor:pointer;min-height:40px}
+.wrap{max-width:1220px;margin:auto;padding:22px 18px 64px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;background:var(--ink);color:var(--bg);font-weight:900;
+  font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border-radius:999px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center;padding:26px 0 10px}
+h1{font-size:clamp(2.6rem,7vw,5.2rem);letter-spacing:-.02em;margin:16px 0}
+h1 .hl{color:var(--syrup);background:linear-gradient(transparent 62%,var(--pancake) 62%);padding:0 .08em}
+@media(prefers-color-scheme:dark){h1 .hl{color:#ffb84d}}
+.lead{font-size:1.13rem;color:var(--muted);font-weight:700;max-width:38rem}
+.verdict{background:var(--card);border:3px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-top:20px}
+.verdict b.big{font-family:"Baloo 2";font-size:1.35rem;display:block}
+.verdict p{margin:.35rem 0 0;color:var(--muted);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-weight:900;font-size:.88rem;box-shadow:0 3px 0 var(--line)}
+.mapcard{background:linear-gradient(180deg,#bfe8ff,#e6f7ff);border:3px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:14px;color:#3b2314}
+.mapcard h3{font-size:1.25rem}
+.mapcard .sub{font-weight:800;color:#6b4a33;font-size:.92rem;margin:4px 0 8px}
+.zonetabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.zonetabs button{border:3px solid #3b2314;border-radius:14px;font-weight:900;background:#fffdf7;color:#3b2314;box-shadow:0 3px 0 #3b2314;padding:8px 4px}
+.zonetabs button[aria-pressed="true"]{background:var(--pancake);transform:translateY(2px);box-shadow:0 1px 0 #3b2314}
+.zonedetail{background:#fffdf7;border:3px solid #3b2314;border-radius:16px;padding:13px 15px;margin-top:10px;font-weight:700;color:#5b3a24}
+.zonedetail b{color:#3b2314}
+section{margin-top:52px}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+h2{font-size:clamp(1.9rem,4.5vw,3rem)}
+.sec-head p{color:var(--muted);font-weight:700;max-width:34rem;margin:0}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.step{background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;position:relative}
+.step .n{width:36px;height:36px;border-radius:50%;background:var(--gold);border:3px solid var(--line);display:grid;place-items:center;font-family:"Baloo 2";font-weight:800}
+.step h3{font-size:1.12rem;margin:10px 0 6px}
+.step p{margin:0;color:var(--muted);font-weight:700;font-size:.94rem}
+.step:not(:last-child)::after{content:"→";position:absolute;right:-17px;top:42%;font-weight:900;font-size:1.3rem;z-index:2}
+.carry{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.carry>div{border:3px dashed var(--line);border-radius:18px;padding:15px 18px;background:color-mix(in srgb,var(--card) 82%,transparent)}
+.carry h3{font-size:1.1rem}.carry ul{margin:8px 0 0;padding-left:1.15rem;font-weight:700;color:var(--muted);line-height:1.6}
+.options{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.opt{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:19px}
+.opt.rec{outline:5px solid var(--mint);outline-offset:-1px}
+.tag{display:inline-block;font-size:.75rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;padding:5px 9px;border-radius:999px;border:2px solid var(--line);background:var(--bg2)}
+.tag.rec{background:var(--mint);color:#fff}.tag.no{background:#ffd7de}
+.opt h3{font-size:1.35rem;margin:11px 0 7px}.opt p{color:var(--muted);font-weight:700;margin:0}
+.opt ul{padding-left:1.1rem;line-height:1.55;font-weight:700;color:var(--muted)}
+/* Graph */
+.graph-shell{background:var(--card);border:3px solid var(--line);border-radius:26px;box-shadow:var(--shadow);overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px;border-bottom:3px solid var(--line);background:var(--bg2)}
+.toolbar .sp{flex:1}
+.fbtn,.tbtn{border:2.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:900;box-shadow:0 3px 0 var(--line)}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tbtn{border-radius:12px;min-width:44px}
+.graph-grid{display:grid;grid-template-columns:1fr 320px;min-height:640px}
+.viewport{position:relative;overflow:hidden;min-height:640px;touch-action:none;cursor:grab;
+ background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 18%,transparent) 1.6px,transparent 1.7px);background-size:26px 26px}
+.viewport:active{cursor:grabbing}
+.world{position:absolute;left:0;top:0;width:1720px;height:1120px;transform-origin:0 0}
+.world svg{position:absolute;inset:0;overflow:visible}
+.edge{fill:none;stroke:color-mix(in srgb,var(--ink) 55%,transparent);stroke-width:3;stroke-linecap:round}
+.edge.loop{stroke:var(--syrup);stroke-dasharray:8 7}
+.edge.dim,.node.dim{opacity:.14}
+.edge.hot{stroke:var(--berry);stroke-width:5;opacity:1}
+.node{position:absolute;width:178px;min-height:82px;text-align:left;background:var(--card);color:var(--ink);
+ border:3px solid var(--line);border-radius:17px;box-shadow:0 4px 0 var(--line);padding:10px 12px 9px 14px;transition:opacity .2s,transform .15s}
+.node::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;border-radius:14px 0 0 14px;background:var(--c)}
+.node:hover{transform:translateY(-2px)}
+.node.sel{outline:4px solid var(--berry);outline-offset:2px}
+.node .cat{font-size:.66rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--c)}
+.node .t{font-family:"Baloo 2";font-weight:800;font-size:1.02rem;line-height:1.05;display:block;margin:2px 0}
+.node .s{font-size:.79rem;font-weight:800;color:var(--muted);line-height:1.25;display:block}
+.node .badge{position:absolute;top:-11px;right:8px;background:var(--ink);color:var(--bg);font-size:.65rem;font-weight:900;padding:3px 8px;border-radius:999px}
+.hint{position:absolute;left:12px;bottom:12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:.82rem;padding:8px 12px;border-radius:999px;pointer-events:none}
+.detail{border-left:3px solid var(--line);padding:20px;background:color-mix(in srgb,var(--bg2) 55%,var(--card))}
+.detail .cat{font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:.75rem;color:var(--syrup)}
+.detail h3{font-size:1.7rem;margin:6px 0}
+.detail p{color:var(--muted);font-weight:700}
+.detail dl{margin:14px 0;display:grid;gap:10px}
+.detail dt{font-size:.75rem;font-weight:900;text-transform:uppercase;letter-spacing:.07em}
+.detail dd{margin:2px 0 0;font-weight:800;color:var(--muted);line-height:1.45}
+.listview{display:none;padding:16px}
+.listview.on{display:block}
+.listview h3{margin:16px 0 8px}
+.listview button{display:block;width:100%;text-align:left;margin:7px 0;border:2.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:11px 14px;font-weight:900}
+/* Journey */
+.journey{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.journey button{border:3px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 3px 0 var(--line);padding:12px 8px;font-weight:900}
+.journey button small{display:block;color:var(--muted);font-weight:800;margin-top:3px}
+.journey button[aria-pressed="true"]{background:var(--pancake);color:#3b2314}
+.jdetail{margin-top:14px;background:var(--ink);color:var(--bg);border-radius:20px;padding:20px 22px;border:3px solid var(--line);box-shadow:var(--shadow)}
+.jdetail h3{font-size:1.5rem}.jdetail p{font-weight:700;opacity:.92;max-width:52rem}
+.jdetail .goal{display:inline-block;background:var(--gold);color:#3b2314;font-weight:900;border-radius:999px;padding:6px 12px}
+.jnodes{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.jnodes span{border:2px solid var(--bg);border-radius:999px;padding:5px 11px;font-weight:900;font-size:.85rem}
+/* rarity */
+.rarity{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.layer{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:18px}
+.layer h3{font-size:1.3rem}.layer p{color:var(--muted);font-weight:700}
+.tiers{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tiers span{font-weight:900;font-size:.82rem;border:2px solid var(--line);border-radius:999px;padding:5px 9px;background:var(--bg2)}
+.formula{margin-top:14px;text-align:center;font-family:"Baloo 2";font-size:clamp(1.15rem,3vw,1.7rem);background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:17px}
+.formula small{display:block;font-family:Nunito;font-size:.9rem;color:var(--muted);font-weight:800;margin-top:5px}
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dec{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:19px}
+.dec h3{font-size:1.3rem}.dec ul{line-height:1.65;font-weight:700;color:var(--muted);padding-left:1.15rem}
+.buildorder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.buildorder span{border:2.5px solid var(--line);background:var(--bg2);border-radius:12px;padding:8px 11px;font-weight:900}
+.buildorder i{font-style:normal;font-weight:900}
+footer{margin-top:46px;color:var(--muted);font-weight:800;text-align:center}
+@media(max-width:900px){
+ .hero{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.step:not(:last-child)::after{content:"↓";right:auto;left:24px;top:auto;bottom:-22px}
+ .options,.rarity,.decisions,.carry{grid-template-columns:1fr}.graph-grid{grid-template-columns:1fr}.detail{border-left:0;border-top:3px solid var(--line)}
+ .viewport{min-height:520px}.journey{grid-template-columns:1fr 1fr 1fr}
+}
+@media(max-width:520px){.journey{grid-template-columns:1fr 1fr}.wrap{padding:16px 13px 52px}.zonetabs{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <div>
+    <span class="eyebrow">Flip a Pancake · Diseño del juego</span>
+    <h1>Un solo mapa.<br><span class="hl">Tres distritos.</span></h1>
+    <p class="lead">Tu intuición va bien: si las zonas solo cambian una tabla invisible, el jugador no entiende para qué caminar. Pero tampoco necesitas mapas separados. La solución es que Breakfast, Brunch y Dessert Bar sean lugares físicos de la misma isla, cada uno con sus propias planchas para flipear.</p>
+    <div class="verdict">
+      <b class="big">La regla en una frase</b>
+      <p>Tu <b>plot es tu casa</b> — torre, colección y entreno, sin plancha propia. Las <b>zonas son donde vas a cazar critters</b>, empezando por Breakfast: flipeas ahí, el critter cae a tu inventario, y regresas a casa a equiparlo.</p>
+    </div>
+    <div class="chips">
+      <span class="chip">Sin loading entre zonas</span><span class="chip">Se ve la meta desde el spawn</span>
+      <span class="chip">5–8 jugadores juntos</span><span class="chip">Cada update = un distrito nuevo</span>
+    </div>
+  </div>
+
+  <div class="mapcard" aria-label="Mapa esquemático de la isla">
+    <h3>La isla, vista desde arriba</h3>
+    <p class="sub">Plaza al centro, 8 plots en círculo, tienda y gym a los lados, distritos al norte. Toca una zona:</p>
+    <svg viewBox="0 0 520 400" width="100%" role="img" aria-label="Isla con plaza central, ocho plots, tienda al oeste, gimnasio al este y tres distritos al norte">
+      <rect x="8" y="8" width="504" height="384" rx="58" fill="#8fd07a" stroke="#3b2314" stroke-width="4"/>
+      <rect x="28" y="26" width="148" height="104" rx="22" fill="#ffcf6b" stroke="#3b2314" stroke-width="3"/>
+      <rect x="186" y="26" width="148" height="104" rx="22" fill="#a8e6cf" stroke="#3b2314" stroke-width="3"/>
+      <rect x="344" y="26" width="148" height="104" rx="22" fill="#f3b8d0" stroke="#3b2314" stroke-width="3"/>
+      <text x="102" y="66" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="19" fill="#3b2314">BREAKFAST</text>
+      <text x="102" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#6b4a33">desde el inicio</text>
+      <text x="260" y="66" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="19" fill="#3b2314">BRUNCH</text>
+      <text x="260" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#6b4a33">Rebirth 1</text>
+      <text x="418" y="66" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="19" fill="#3b2314">DESSERT BAR</text>
+      <text x="418" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#6b4a33">¿Rebirth 2?</text>
+      <g fill="#fffdf7" stroke="#3b2314" stroke-width="3">
+        <circle cx="102" cy="112" r="10"/><circle cx="260" cy="112" r="10"/><circle cx="418" cy="112" r="10"/>
+      </g>
+      <path d="M260 330 L260 140" stroke="#fff3d6" stroke-width="30" stroke-linecap="round"/>
+      <path d="M70 255 L450 255" stroke="#fff3d6" stroke-width="26" stroke-linecap="round"/>
+      <circle cx="260" cy="255" r="42" fill="#fff3d6" stroke="#3b2314" stroke-width="3"/>
+      <text x="260" y="250" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="16" fill="#3b2314">PLAZA</text>
+      <text x="260" y="270" text-anchor="middle" font-size="12" font-weight="700" fill="#6b4a33">spawn</text>
+      <g font-size="12" font-weight="800" fill="#3b2314" text-anchor="middle">
+        <g><rect x="34" y="222" width="66" height="66" rx="16" fill="#ffd9a0" stroke="#3b2314" stroke-width="3"/><text x="67" y="260">TIENDA</text></g>
+        <g><rect x="420" y="222" width="66" height="66" rx="16" fill="#b8e3ff" stroke="#3b2314" stroke-width="3"/><text x="453" y="260">GYM</text></g>
+      </g>
+      <g fill="#fffdf7" stroke="#3b2314" stroke-width="3">
+        <circle cx="150" cy="185" r="24"/><circle cx="370" cy="185" r="24"/>
+        <circle cx="150" cy="330" r="24"/><circle cx="370" cy="330" r="24"/>
+        <circle cx="260" cy="352" r="24"/><circle cx="88" cy="330" r="24"/><circle cx="432" cy="330" r="24"/><circle cx="432" cy="185" r="24"/>
+      </g>
+      <g font-size="11" font-weight="800" fill="#6b4a33" text-anchor="middle">
+        <text x="150" y="189">plot</text><text x="370" y="189">plot</text><text x="150" y="334">plot</text>
+        <text x="370" y="334">plot</text><text x="260" y="356">plot</text><text x="88" y="334">plot</text><text x="432" y="334">plot</text><text x="432" y="189">plot</text>
+      </g>
+      <path d="M260 213 L260 150" stroke="#e84a7f" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <path d="M248 162 L260 146 L272 162" fill="none" stroke="#e84a7f" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <div class="zonetabs" role="group" aria-label="Elegir zona">
+      <button data-zone="breakfast" aria-pressed="true">Breakfast</button>
+      <button data-zone="brunch" aria-pressed="false">Brunch</button>
+      <button data-zone="dessert" aria-pressed="false">Dessert Bar</button>
+    </div>
+    <div class="zonedetail" id="zoneDetail" aria-live="polite"></div>
+  </div>
+</header>
+
+<section>
+  <div class="sec-head"><h2>¿Y cómo cambia de zona el jugador?</h2>
+  <p>Caminando. Nada de menús escondidos: la puerta bloqueada se ve desde el primer minuto y eso vende el Rebirth mejor que cualquier tutorial.</p></div>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><h3>Ve la puerta</h3><p>Desde la plaza se ven los tres arcos al norte. Brunch y Dessert muestran su candado y su requisito de desbloqueo.</p></div>
+    <div class="step"><span class="n">2</span><h3>Desbloquea</h3><p>Al hacer Rebirth, el arco se abre con animación y sonido. No es un número en un menú: es un lugar nuevo.</p></div>
+    <div class="step"><span class="n">3</span><h3>Camina 10 seg</h3><p>Todo está a menos de 10 segundos. Al cruzar, banner grande: “¡BRUNCH!” y cambia la paleta y la música.</p></div>
+    <div class="step"><span class="n">4</span><h3>Flipea ahí</h3><p>La zona tiene sus planchas compartidas. El pool de critters es el de esa zona, visible en un letrero con los raros.</p></div>
+    <div class="step"><span class="n">5</span><h3>Regresa a casa</h3><p>Botón “Mi plot” o caminando. En tu torre equipas el critter nuevo y ves subir tu Syrup/seg.</p></div>
+  </div>
+  <div class="carry">
+    <div><h3>Viaja contigo</h3><ul><li>Tus critters equipados te siguen y sus multiplicadores siguen activos</li><li>Fuerza, sartén, masa y suerte</li><li>El ingreso de tu torre sigue corriendo</li></ul></div>
+    <div><h3>Se queda en tu plot</h3><ul><li>La torre de pancakes y los critters colocados</li><li>Tu esquina de entreno personal</li><li>Tu colección exhibida para que otros la vean</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Las 3 formas de hacerlo</h2><p>Esto es lo que hacen los simuladores que pegan, y por qué para un equipo de dos conviene la tercera.</p></div>
+  <div class="options">
+    <article class="opt"><span class="tag no">Descartada</span><h3>Mapa separado por zona</h3>
+      <p>Teleport a otro place de Roblox por cada zona.</p>
+      <ul><li>Loading que mata el ritmo de un juego de flips de 5 segundos</li><li>Parte a los 5–8 jugadores en servidores distintos: la isla se ve vacía</li><li>Hay que duplicar plots, tienda y gym en cada mapa</li><li>Solo vale si la zona es un mundo entero, tipo obby</li></ul></article>
+    <article class="opt"><span class="tag no">Confusa</span><h3>Puerta invisible en tu plot</h3>
+      <p>Flipeas siempre en casa y la zona solo cambia la tabla de critters.</p>
+      <ul><li>El jugador pregunta justo lo que preguntaste tú: “¿y cómo voy?”</li><li>El desbloqueo no se siente, no se ve, no se presume</li><li>Nadie ve en qué zona están los demás</li></ul></article>
+    <article class="opt rec"><span class="tag rec">Recomendada</span><h3>Distritos en la misma isla</h3>
+      <p>Un mapa, tres barrios con planchas propias y puerta física.</p>
+      <ul><li>La meta se ve desde el spawn: aspiración gratis</li><li>Todos siguen en el mismo servidor, se ven flipear</li><li>Un update = abrir un distrito nuevo al norte, sin rehacer el juego</li><li>El thumbnail puede mostrar la zona nueva</li></ul></article>
+  </div>
+</section>
+
+<section id="grafo">
+  <div class="sec-head"><h2>El grafo completo del juego</h2>
+  <p>Cada nodo es un sistema. Toca uno para ver qué hace el jugador, qué gana y qué desbloquea. Arrastra para moverte, usa los filtros para aislar una rama.</p></div>
+  <div class="graph-shell">
+    <div class="toolbar" id="filters" role="group" aria-label="Filtrar ramas del grafo"></div>
+    <div class="graph-grid">
+      <div>
+        <div class="viewport" id="viewport">
+          <div class="world" id="world">
+            <svg id="edges" width="1720" height="1120" viewBox="0 0 1720 1120" aria-hidden="true"></svg>
+          </div>
+          <span class="hint">Arrastra para explorar · toca un nodo</span>
+        </div>
+        <div class="listview" id="listview"></div>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>El viaje de un jugador normal</h2>
+  <p>El mismo grafo, pero en el tiempo. Toca cada etapa: ves los sistemas activos en ese momento y se iluminan en el grafo de arriba.</p></div>
+  <div class="journey" id="journey" role="group" aria-label="Etapas del jugador"></div>
+  <div class="jdetail" id="jdetail" aria-live="polite"></div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Rareza en 3 capas + Pity</h2>
+  <p>El roll de cada flip tira tres dados independientes. Por eso siempre hay algo mejor que perseguir, aunque ya tengas todos los critters base.</p></div>
+  <div class="rarity">
+    <article class="layer"><h3>1 · Base</h3><p>Qué critter es. Cada zona tiene su propio set.</p>
+      <div class="tiers"><span>Common</span><span>Uncommon</span><span>Rare</span><span>Epic</span><span>Legendary</span><span>Mythic</span><span>Secret</span></div></article>
+    <article class="layer"><h3>2 · Tamaño</h3><p>El mismo critter, más grande. Se ve en la torre y multiplica su ingreso.</p>
+      <div class="tiers"><span>Normal</span><span>Big</span><span>Large</span><span>Huge</span><span>Immense</span><span>Abyssal</span></div></article>
+    <article class="layer"><h3>3 · Skin / mutación</h3><p>La capa de presumir. Es la que sale en el thumbnail y en los videos.</p>
+      <div class="tiers"><span>Gold</span><span>Emerald</span><span>Ruby</span><span>Diamond</span><span>Toxic</span><span>Rainbow</span><span>Secret</span></div></article>
+  </div>
+  <div class="formula">Valor del critter = Base × Tamaño × Skin
+    <small>Un Butter Blob normal vale poco. Un Butter Blob Huge Gold es otro juego. Odds y multiplicadores exactos: pendientes de definir, junto con los umbrales del Pity.</small></div>
+  <div class="carry">
+    <div><h3>Pity: la red de seguridad</h3><ul><li>Cada flip sin critter raro suma al contador de Pity</li><li>Al llegar al umbral, el siguiente roll garantiza rareza mínima</li><li>Al tocarte algo raro, el contador se reinicia</li></ul></div>
+    <div><h3>Por qué importa</h3><ul><li>Sin Pity, un niño con mala suerte abandona en la sesión 1</li><li>Con Pity, cada flip “cuenta” aunque salga Common</li><li>Umbrales exactos: en TODO hasta ver el video que encontraste</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Qué queda decidido y qué no</h2><p>Para que Codex y Leo construyan sobre esto sin inventar. Lo abierto está marcado, no escondido.</p></div>
+  <div class="decisions">
+    <article class="dec"><h3>Cerrado en este grafo</h3><ul>
+      <li>Un mapa, distritos físicos con planchas propias</li>
+      <li>Plot = casa; zona = cacería de critters</li>
+      <li>3 stats: Fuerza, Suerte, Syrup/seg. Nada más en el MVP</li>
+      <li>Slots de critters: 3 al inicio, hasta 8 con mejoras de torre</li>
+      <li>Sin PvP, sin trading y sin segunda moneda en el MVP</li>
+      <li>Estilo chunky cute, low-poly liso</li></ul></article>
+    <article class="dec"><h3>Abierto, por definir juntos</h3><ul>
+      <li>Umbrales del Pity y tabla de odds por zona</li>
+      <li>¿Dessert Bar pide Rebirth 2 o un costo de Syrup?</li>
+      <li>Números de Fuerza: cuánto abre el Perfect cada nivel</li>
+      <li>Monetización: qué se vende en Robux sin romper la suerte</li>
+      <li>Reparto de trabajo entre tú y Leo</li></ul></article>
+  </div>
+  <article class="dec" style="margin-top:14px"><h3>Orden de construcción que sale del grafo</h3>
+    <p style="color:var(--muted);font-weight:700;margin:.4rem 0 0">Cada módulo se puede probar solo, en este orden. Nada de construir el juego entero en un prompt.</p>
+    <div class="buildorder">
+      <span>M01 Datos</span><i>→</i><span>M02 Flip + timing</span><i>→</i><span>M03 Roll de critter</span><i>→</i>
+      <span>M04 Torre e ingreso</span><i>→</i><span>M05 Entreno y Fuerza</span><i>→</i><span>M06 Tienda</span><i>→</i>
+      <span>M07 Puertas de zona</span><i>→</i><span>M08 Rebirth</span>
+    </div></article>
+</section>
+
+<footer>Flip a Pancake · grafo de diseño para discutir con Leo antes de construir el mapa en Studio</footer>
+</main>
+
+<script>
+var BRANCHES={
+  entrada:{label:"Entrada",color:"#64748b"},
+  loop:{label:"Loop principal",color:"#f5a623"},
+  critters:{label:"Critters",color:"#e84a7f"},
+  fuerza:{label:"Fuerza",color:"#2fbfa5"},
+  economia:{label:"Economía",color:"#b45f06"},
+  zonas:{label:"Zonas y Rebirth",color:"#7c5cd6"},
+  retencion:{label:"Retención",color:"#3aa7e8"}
+};
+/* x,y in world coordinates */
+var NODES=[
+ {id:"spawn",b:"entrada",x:30,y:470,t:"Spawn en la plaza",s:"Ve los 3 arcos de zona",badge:"0:00",
+  d:"El jugador aparece mirando al norte: ve Breakfast abierto y Brunch y Dessert Bar con candado. En 3 segundos ya sabe cuál es la meta del juego.",
+  hace:"Camina a su plot guiado por una flecha",gana:"Un objetivo visible sin leer nada",desbloquea:"Su plot asignado"},
+ {id:"plot",b:"entrada",x:250,y:470,t:"Tu plot (casa)",s:"Torre · colección · entreno",badge:"casa",
+  d:"Siempre igual para todos: colección a la izquierda, torre en el centro, esquina de entreno a la derecha. Sin plancha propia a propósito: cazar critters siempre pasa en una zona, desde el primer flip en Breakfast.",
+  hace:"Aprende dónde vive cada sistema",gana:"Un lugar propio que otros pueden ver",desbloquea:"La flecha a Breakfast para el primer flip"},
+ {id:"flip",b:"loop",x:470,y:470,t:"FLIP",s:"Barra de timing",badge:"core",
+  d:"El corazón del juego, dura segundos: la barra se mueve, tocas, el pancake vuela con squash-and-stretch. Todo lo demás existe para mejorar este momento.",
+  hace:"Toca en el momento justo",gana:"Un roll de critter",desbloquea:"Perfect / Good / Burnt"},
+ {id:"timing",b:"loop",x:690,y:330,t:"Perfect · Good · Burnt",s:"La habilidad importa",badge:"skill",
+  d:"Perfect sube la chance de raro y suma a la racha. Burnt da casi nada pero igual suma Pity, para que ningún flip se sienta tirado a la basura.",
+  hace:"Busca el Perfect, no solo spamear",gana:"Mejor suerte y racha",desbloquea:"El secreto de zona con 5 Perfects seguidos"},
+ {id:"roll",b:"loop",x:690,y:540,t:"Roll de critter",s:"Base × Tamaño × Skin",badge:"azar",
+  d:"Tres dados: qué critter, qué tamaño, qué skin. El pool depende de la zona donde estás flipeando, y la suerte de tu masa, tus critters y tu Perfect.",
+  hace:"Espera la revelación con animación",gana:"Un critter nuevo o repetido",desbloquea:"Inventario y colección"},
+ {id:"pity",b:"loop",x:470,y:700,t:"Contador Pity",s:"Cada flip sin raro suma",badge:"TODO",
+  d:"La red de seguridad contra la mala suerte: tras X flips sin raro, el siguiente garantiza rareza mínima y el contador se reinicia. Umbrales pendientes del video que encontraste.",
+  hace:"Sigue flipeando aunque salgan Commons",gana:"Garantía de que el raro llega",desbloquea:"Retención de la sesión 1"},
+ {id:"inventario",b:"critters",x:910,y:540,t:"Inventario",s:"Todos tus critters",badge:"",
+  d:"Aquí cae todo lo que flipeas, en cualquier zona. Desde aquí eliges qué equipar: esa elección es la estrategia del juego.",
+  hace:"Compara y elige",gana:"Control sobre su build",desbloquea:"Equipar en la torre"},
+ {id:"equipar",b:"critters",x:1130,y:400,t:"Equipar critters",s:"3 slots → hasta 8",badge:"build",
+  d:"Empiezas con 3 equipados, no es el tope: la torre se mejora hasta 8 slots. Cada slot nuevo es una meta clara y una razón para farmear.",
+  hace:"Decide su combinación",gana:"Multiplicadores activos",desbloquea:"Más slots con mejoras de torre"},
+ {id:"multi",b:"critters",x:1350,y:270,t:"Multiplicadores",s:"Suerte · Fuerza · Syrup",badge:"estrategia",
+  d:"Cada critter multiplica una stat distinta. ¿Equipo suerte para cazar raros o Syrup para farmear rápido? Esa duda es el juego a largo plazo.",
+  hace:"Cambia su build según su meta",gana:"Suerte, Fuerza o ingreso extra",desbloquea:"Vuelve al flip más fuerte"},
+ {id:"torre",b:"critters",x:1130,y:600,t:"Torre de pancakes",s:"Syrup por segundo",badge:"ingreso",
+  d:"Los critters equipados se suben a tu torre y generan Syrup/seg, también offline. El critter no es solo colección: es tu dinero y tu vitrina.",
+  hace:"Ve crecer su torre e ingreso",gana:"Syrup constante",desbloquea:"Compras en la tienda"},
+ {id:"coleccion",b:"critters",x:1350,y:540,t:"Colección / Index",s:"¿Te falta el Secret?",badge:"",
+  d:"El álbum por zona con siluetas de los que faltan. Es la razón de volver a Breakfast aunque ya estés en Dessert Bar.",
+  hace:"Persigue completar cada zona",gana:"Metas de colección y estrellas",desbloquea:"Prestigio y leaderboard"},
+ {id:"entreno",b:"fuerza",x:250,y:760,t:"Entrenar reps",s:"Otro mini-timing",badge:"loop 2",
+  d:"El segundo loop: reps con mancuerna en tu esquina de entreno o en el gym compartido. No es click vacío, es el mismo lenguaje de timing del flip.",
+  hace:"Hace reps con ritmo",gana:"Fuerza",desbloquea:"Perfect más ancho y sartenes pesadas"},
+ {id:"fuerza",b:"fuerza",x:470,y:900,t:"FUERZA",s:"Flip más alto, Perfect más ancho",badge:"stat",
+  d:"La Fuerza se siente en el flip: vuela más alto, la ventana de Perfect se abre un poco y puedes cargar sartenes mejores. Entrenar cambia el core, no es decoración.",
+  hace:"Nota la diferencia al flipear",gana:"Mejor timing y acceso a equipo",desbloquea:"Sartenes de tier alto"},
+ {id:"equipo",b:"fuerza",x:30,y:900,t:"Equipo de gym",s:"Madera → hierro → barra → máquina",badge:"",
+  d:"La zona de entreno también se mejora: cada tier da más Fuerza por rep. Entrenas menos tiempo para el mismo resultado.",
+  hace:"Compra el siguiente tier",gana:"Fuerza por rep más alta",desbloquea:"Progresión sin farmear infinito"},
+ {id:"syrup",b:"economia",x:910,y:760,t:"SYRUP",s:"La única moneda",badge:"moneda",
+  d:"Una sola moneda en el MVP. Todo entra por la torre y todo sale por la tienda: si el jugador entiende el Syrup, entiende el juego.",
+  hace:"Decide en qué gastar",gana:"Poder de compra",desbloquea:"Tienda y Rebirth"},
+ {id:"tienda",b:"economia",x:690,y:900,t:"Tienda",s:"Oeste de la plaza",badge:"",
+  d:"Tres tracks claros y nada más: sartén, masa y slots de torre. Cada compra se nota en el siguiente flip o en el ingreso.",
+  hace:"Compara precios y elige",gana:"Mejoras permanentes de la sesión",desbloquea:"Los 3 tracks de mejora"},
+ {id:"sarten",b:"economia",x:910,y:950,t:"Sartén mejor",s:"Potencia de flip",badge:"",
+  d:"Más potencia de flip y mejor ventana de timing. Los tiers altos piden Fuerza mínima: así el entreno y la tienda se necesitan entre sí.",
+  hace:"Compra el siguiente tier",gana:"Flips más fuertes",desbloquea:"Requiere Fuerza para cargarlas"},
+ {id:"masa",b:"economia",x:1130,y:830,t:"Masa mejor",s:"Suerte base",badge:"",
+  d:"La masa sube tu suerte base en cada roll, en cualquier zona. Es la compra de quien está cazando un raro específico.",
+  hace:"Invierte en suerte",gana:"Mejores odds en cada flip",desbloquea:"Cacería de raros más corta"},
+ {id:"slots",b:"economia",x:1350,y:760,t:"Slots de torre",s:"3 → 8 equipados",badge:"",
+  d:"Comprar un slot es comprar un multiplicador más. Es de las metas más deseadas porque nadie quiere quitar un critter raro para poner otro.",
+  hace:"Ahorra para el slot",gana:"Un critter equipado más",desbloquea:"Builds más completas"},
+ {id:"breakfast",b:"zonas",x:470,y:130,t:"BREAKFAST",s:"Distrito inicial · pool base",badge:"zona 1",
+  d:"Donde empieza todo el mundo: planchas compartidas, critters base, paleta dorada. Aquí aprendes el flip rodeado de otros jugadores.",
+  hace:"Flipea en las planchas de la zona",gana:"Critters base y su primer raro",desbloquea:"La meta: abrir Brunch"},
+ {id:"rebirth",b:"zonas",x:690,y:130,t:"REBIRTH",s:"25k Syrup · Nuevo Desayuno",badge:"reset",
+  d:"Reseteas Syrup y sartenes, conservas las estrellas de tus critters y ganas +25% de Syrup permanente. El reset duele un poco y por eso funciona: compras futuro.",
+  hace:"Decide cuándo resetear",gana:"+25% permanente y zona nueva",desbloquea:"La puerta de la siguiente zona"},
+ {id:"brunch",b:"zonas",x:910,y:130,t:"BRUNCH",s:"Rebirth 1 · critters nuevos",badge:"zona 2",
+  d:"Distrito menta y durazno al norte, con su propio pool y mejor Syrup/seg. Llegar aquí se presume: los demás te ven cruzar el arco.",
+  hace:"Camina al distrito y flipea ahí",gana:"Critters que no existen en Breakfast",desbloquea:"La meta: Dessert Bar"},
+ {id:"dessert",b:"zonas",x:1130,y:130,t:"DESSERT BAR",s:"¿Rebirth 2? · el Titan",badge:"zona 3",
+  d:"El distrito final del MVP, paleta de postre, los rates más altos y el Golden Syrup Titan como secreto. Confirmar si pide Rebirth 2 o costo de Syrup.",
+  hace:"Caza el secreto de la zona",gana:"Los critters de más valor",desbloquea:"Endgame y leaderboard"},
+ {id:"secreto",b:"zonas",x:1350,y:130,t:"Secreto de zona",s:"5 Perfects seguidos",badge:"skill",
+  d:"Cada zona esconde un critter que solo sale con racha de 5 Perfects. Premia habilidad, no solo horas, y da clips para compartir.",
+  hace:"Persigue la racha perfecta",gana:"El critter insignia de la zona",desbloquea:"Prestigio visible"},
+ {id:"offline",b:"retencion",x:1350,y:950,t:"Offline + diaria",s:"Tope de 8 h",badge:"volver",
+  d:"Tu torre sigue ganando sin ti, con tope de 8 horas, y hay recompensa diaria. Abrir el juego mañana siempre paga algo.",
+  hace:"Regresa a cobrar",gana:"Syrup acumulado",desbloquea:"La siguiente compra casi lista"},
+ {id:"evento",b:"retencion",x:1130,y:1010,t:"Evento sábado 3 PM",s:"2x suerte para todos",badge:"volver",
+  d:"Un momento semanal donde todo el servidor caza raros a la vez. Crea cita, clips y la sensación de que el juego está vivo.",
+  hace:"Se conecta a la hora del evento",gana:"2x suerte temporal",desbloquea:"Hábito semanal"},
+ {id:"leader",b:"retencion",x:1530,y:400,t:"Leaderboards",s:"Rebirths · critter más raro",badge:"",
+  d:"En la plaza, donde todos lo ven: quién tiene más Rebirths y el critter más raro del servidor. Competencia sin PvP.",
+  hace:"Se compara con el servidor",gana:"Estatus",desbloquea:"Razón para un Rebirth más"},
+ {id:"futuro",b:"retencion",x:1530,y:700,t:"Post-MVP",s:"Trading · PvP · Robux",badge:"después",
+  d:"Trading, PvP y monetización en Robux van después, si el juego pega. Meterlos en el MVP diluye el loop y multiplica el trabajo de dos personas.",
+  hace:"—",gana:"—",desbloquea:"Solo con jugadores reales pidiéndolo"}
+];
+var EDGES=[
+ ["spawn","plot"],["plot","breakfast"],["spawn","breakfast"],["flip","timing"],["timing","roll"],["flip","roll"],
+ ["roll","pity"],["pity","roll","loop"],["roll","inventario"],["inventario","equipar"],
+ ["equipar","multi"],["equipar","torre"],["inventario","coleccion"],["multi","flip","loop"],
+ ["plot","entreno"],["entreno","fuerza"],["equipo","entreno"],["fuerza","flip","loop"],
+ ["torre","syrup"],["syrup","tienda"],["tienda","sarten"],["tienda","masa"],["tienda","slots"],
+ ["sarten","flip","loop"],["masa","roll","loop"],["slots","equipar","loop"],["fuerza","sarten"],
+ ["plot","breakfast"],["breakfast","flip","loop"],["syrup","rebirth"],["rebirth","brunch"],
+ ["brunch","dessert"],["brunch","flip","loop"],["dessert","flip","loop"],["timing","secreto"],
+ ["dessert","secreto"],["torre","offline"],["offline","syrup","loop"],["evento","roll","loop"],
+ ["rebirth","leader"],["coleccion","leader"],["dessert","futuro"]
+];
+var byId={}; NODES.forEach(function(n){byId[n.id]=n});
+var world=document.getElementById("world"), svg=document.getElementById("edges"),
+    viewport=document.getElementById("viewport"), detail=document.getElementById("detail");
+var NS="http://www.w3.org/2000/svg", edgeEls={}, nodeEls={};
+EDGES.forEach(function(e){
+  var a=byId[e[0]], b=byId[e[1]];
+  var x1=a.x+89,y1=a.y+41,x2=b.x+89,y2=b.y+41;
+  var dx=Math.max(60,Math.abs(x2-x1)*0.45);
+  var p=document.createElementNS(NS,"path");
+  p.setAttribute("d","M"+x1+" "+y1+" C"+(x1+dx)+" "+y1+","+(x2-dx)+" "+y2+","+x2+" "+y2);
+  p.setAttribute("class","edge"+(e[2]?" loop":""));
+  svg.appendChild(p); edgeEls[e[0]+">"+e[1]]=p;
+});
+NODES.forEach(function(n){
+  var btn=document.createElement("button");
+  btn.className="node"; btn.style.left=n.x+"px"; btn.style.top=n.y+"px";
+  btn.style.setProperty("--c",BRANCHES[n.b].color);
+  btn.dataset.id=n.id; btn.dataset.branch=n.b;
+  btn.innerHTML=(n.badge?'<span class="badge">'+n.badge+"</span>":"")+
+    '<span class="cat">'+BRANCHES[n.b].label+'</span><span class="t">'+n.t+'</span><span class="s">'+n.s+"</span>";
+  btn.addEventListener("click",function(){select(n.id,true)});
+  world.appendChild(btn); nodeEls[n.id]=btn;
+});
+function select(id,scroll){
+  NODES.forEach(function(n){nodeEls[n.id].classList.toggle("sel",n.id===id)});
+  Object.keys(edgeEls).forEach(function(k){
+    var parts=k.split(">"); edgeEls[k].classList.toggle("hot",parts[0]===id||parts[1]===id);
+  });
+  var n=byId[id];
+  detail.innerHTML='<span class="cat">'+BRANCHES[n.b].label+'</span><h3>'+n.t+"</h3><p>"+n.d+"</p>"+
+   "<dl><div><dt>El jugador</dt><dd>"+n.hace+"</dd></div><div><dt>Gana</dt><dd>"+n.gana+
+   "</dd></div><div><dt>Desbloquea</dt><dd>"+n.desbloquea+"</dd></div></dl>";
+  if(scroll&&window.innerWidth<=900){detail.scrollIntoView({behavior:"smooth",block:"nearest"})}
+}
+/* filters + zoom toolbar */
+var filters=document.getElementById("filters"), activeFilter="todo";
+function makeBtn(label,fn,pressed){
+  var b=document.createElement("button");b.className="fbtn";b.textContent=label;
+  if(pressed!==undefined)b.setAttribute("aria-pressed",pressed?"true":"false");
+  b.addEventListener("click",function(){fn(b)});filters.appendChild(b);return b;
+}
+var filterBtns={};
+filterBtns.todo=makeBtn("Todo",function(){setFilter("todo")},true);
+Object.keys(BRANCHES).forEach(function(k){
+  filterBtns[k]=makeBtn(BRANCHES[k].label,function(){setFilter(k)},false);
+});
+function setFilter(k){
+  activeFilter=k;
+  Object.keys(filterBtns).forEach(function(x){filterBtns[x].setAttribute("aria-pressed",x===k?"true":"false")});
+  NODES.forEach(function(n){nodeEls[n.id].classList.toggle("dim",k!=="todo"&&n.b!==k)});
+  EDGES.forEach(function(e){
+    var dim=k!=="todo"&&byId[e[0]].b!==k&&byId[e[1]].b!==k;
+    edgeEls[e[0]+">"+e[1]].classList.toggle("dim",dim);
+  });
+}
+var sp=document.createElement("span");sp.className="sp";filters.appendChild(sp);
+var scale=0.5, tx=10, ty=10;
+function apply(){world.style.transform="translate("+tx+"px,"+ty+"px) scale("+scale+")"}
+function fit(){
+  var w=viewport.clientWidth,h=viewport.clientHeight;
+  scale=Math.min(w/1720,h/1120)*1.02; tx=(w-1720*scale)/2; ty=8; apply();
+}
+function homeView(){
+  var w=viewport.clientWidth,h=viewport.clientHeight;
+  scale=w<600?0.55:0.78;
+  tx=w/2-780*scale; ty=h/2-520*scale; apply();
+}
+function zoom(f){
+  var w=viewport.clientWidth/2,h=viewport.clientHeight/2;
+  var ns=Math.min(1.6,Math.max(0.22,scale*f));
+  tx=w-(w-tx)*(ns/scale); ty=h-(h-ty)*(ns/scale); scale=ns; apply();
+}
+[["−",function(){zoom(0.8)}],["+",function(){zoom(1.25)}],["Ver todo",fit]].forEach(function(x){
+  var b=document.createElement("button");b.className="tbtn";b.textContent=x[0];
+  b.setAttribute("aria-label",x[0]==="+"?"Acercar":x[0]==="−"?"Alejar":"Ver todo el grafo");
+  b.addEventListener("click",x[1]);filters.appendChild(b);
+});
+var listBtn=document.createElement("button");listBtn.className="tbtn";listBtn.textContent="Lista";
+listBtn.setAttribute("aria-pressed","false");filters.appendChild(listBtn);
+var listview=document.getElementById("listview");
+Object.keys(BRANCHES).forEach(function(k){
+  var h=document.createElement("h3");h.textContent=BRANCHES[k].label;listview.appendChild(h);
+  NODES.filter(function(n){return n.b===k}).forEach(function(n){
+    var b=document.createElement("button");b.textContent=n.t+" — "+n.s;
+    b.addEventListener("click",function(){select(n.id,true)});listview.appendChild(b);
+  });
+});
+listBtn.addEventListener("click",function(){
+  var on=listview.classList.toggle("on");
+  viewport.style.display=on?"none":"block";
+  listBtn.setAttribute("aria-pressed",on?"true":"false");
+  listBtn.textContent=on?"Grafo":"Lista";
+});
+/* pan */
+var drag=null;
+viewport.addEventListener("pointerdown",function(e){
+  if(e.target.closest(".node"))return;
+  drag={x:e.clientX,y:e.clientY,tx:tx,ty:ty};viewport.setPointerCapture(e.pointerId);
+});
+viewport.addEventListener("pointermove",function(e){
+  if(!drag)return;tx=drag.tx+(e.clientX-drag.x);ty=drag.ty+(e.clientY-drag.y);apply();
+});
+["pointerup","pointercancel"].forEach(function(ev){viewport.addEventListener(ev,function(){drag=null})});
+viewport.addEventListener("wheel",function(e){e.preventDefault();zoom(e.deltaY<0?1.1:0.9)},{passive:false});
+window.addEventListener("resize",fit);
+homeView(); select("flip",false);
+
+/* zones */
+var ZONES={
+ breakfast:"<b>Breakfast — desde el inicio.</b> Planchas compartidas, pool base (Butter Blob y compañía), paleta dorada. Aquí el jugador aprende el flip y consigue su primer critter raro sin caminar lejos.",
+ brunch:"<b>Brunch — se abre con el Rebirth 1.</b> Distrito menta y durazno con critters que no existen en Breakfast y mejor Syrup/seg. Se flipea en sus planchas; tu torre y tu ingreso se quedan en tu plot, tus equipados te siguen.",
+ dessert:"<b>Dessert Bar — Rebirth 2 (por confirmar).</b> Paleta de postre, los rates más altos y el Golden Syrup Titan como secreto de 5 Perfects. Es el endgame del MVP y la foto del thumbnail de update."
+};
+var zd=document.getElementById("zoneDetail");
+function setZone(k){
+  zd.innerHTML=ZONES[k];
+  document.querySelectorAll("[data-zone]").forEach(function(b){
+    b.setAttribute("aria-pressed",b.dataset.zone===k?"true":"false")});
+}
+document.querySelectorAll("[data-zone]").forEach(function(b){
+  b.addEventListener("click",function(){setZone(b.dataset.zone)})});
+setZone("breakfast");
+
+/* journey */
+var STAGES=[
+ {t:"Minuto 0–1",s:"Primer flip",nodes:["spawn","breakfast","flip","timing","roll"],
+  d:"Aparece en la plaza, ve los arcos con candado y una flecha lo lleva directo a Breakfast a flipear en menos de un minuto, rodeado de otros jugadores. Su plot lo conoce después, al equipar su primer critter. Sin tienda, sin menús: primero el momento divertido.",
+  goal:"Meta: que diga “uno más”"},
+ {t:"Minutos 1–5",s:"Primera torre",nodes:["roll","inventario","equipar","torre","syrup","breakfast"],
+  d:"Equipa sus primeros 3 critters, la torre empieza a pagar Syrup/seg y entiende la ecuación: critter = ingreso. Va a Breakfast a cazar algo mejor que un Common.",
+  goal:"Meta: primer critter Rare"},
+ {t:"Minutos 5–15",s:"Primera compra",nodes:["syrup","tienda","sarten","masa","entreno","fuerza"],
+  d:"Compra su primera sartén o masa y prueba el entreno. Nota que la Fuerza abre el Perfect: ahora tiene dos loops que se alimentan entre sí.",
+  goal:"Meta: sentir progreso en el flip"},
+ {t:"Sesión 1",s:"Rumbo al Rebirth",nodes:["equipar","multi","slots","pity","coleccion","rebirth"],
+  d:"Ajusta su build (¿suerte o Syrup?), ahorra para un slot más y el Pity le garantiza que el raro llega. La puerta de Brunch ya no se ve lejos: 25k de Syrup.",
+  goal:"Meta: Rebirth 1 y cruzar el arco"},
+ {t:"Día 2",s:"Regresa",nodes:["offline","brunch","roll","coleccion","evento"],
+  d:"Cobra lo offline, flipea en Brunch por critters nuevos y se apunta al evento del sábado. Su colección de Breakfast sigue incompleta: hay razones para volver a cada zona.",
+  goal:"Meta: completar Brunch"},
+ {t:"Endgame",s:"Dessert Bar",nodes:["dessert","secreto","leader","multi","slots","rebirth"],
+  d:"Caza el Golden Syrup Titan con rachas de Perfect, pelea el leaderboard de critter más raro y espera el próximo distrito. Aquí es donde un update nuevo revive todo el grafo.",
+  goal:"Meta: el Secret y el #1 del servidor"}
+];
+var journey=document.getElementById("journey"), jdetail=document.getElementById("jdetail");
+STAGES.forEach(function(st,i){
+  var b=document.createElement("button");
+  b.innerHTML=st.t+"<small>"+st.s+"</small>";b.setAttribute("aria-pressed",i===0?"true":"false");
+  b.addEventListener("click",function(){setStage(i)});journey.appendChild(b);
+});
+function setStage(i){
+  var st=STAGES[i];
+  Array.prototype.forEach.call(journey.children,function(b,j){
+    b.setAttribute("aria-pressed",j===i?"true":"false")});
+  jdetail.innerHTML="<h3>"+st.t+" · "+st.s+"</h3><p>"+st.d+'</p><div class="jnodes">'+
+    st.nodes.map(function(id){return "<span>"+byId[id].t+"</span>"}).join("")+
+    '</div><span class="goal">'+st.goal+"</span>";
+  setFilter("todo");
+  NODES.forEach(function(n){nodeEls[n.id].classList.toggle("dim",st.nodes.indexOf(n.id)<0)});
+  EDGES.forEach(function(e){
+    var hot=st.nodes.indexOf(e[0])>=0&&st.nodes.indexOf(e[1])>=0;
+    edgeEls[e[0]+">"+e[1]].classList.toggle("dim",!hot);
+    edgeEls[e[0]+">"+e[1]].classList.toggle("hot",hot);
+  });
+}
+jdetail.innerHTML="<h3>"+STAGES[0].t+" · "+STAGES[0].s+"</h3><p>"+STAGES[0].d+'</p><div class="jnodes">'+
+  STAGES[0].nodes.map(function(id){return "<span>"+byId[id].t+"</span>"}).join("")+
+  '</div><span class="goal">'+STAGES[0].goal+"</span>";
+</script>
+</body>
+</html>
