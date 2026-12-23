@@ -1,19 +1,21 @@
 # Modules — one per session, in order
 Status: TODO | DOING | DONE (date) | BLOCKED (why)
 
-Setup (2026-12-23): VERIFIED. Private GitHub main initialized and synchronized; Rojo 7.8.1 CLI and plugin installed; project builds; server responds at localhost:34872; Studio MCP sees the real local place; file-to-Studio live sync verified by creating and deleting a temporary empty folder. Every game module remains TODO. Use GAME_CONTEXT.md for the current slot, rarity, and pity requirements.
+Setup (2026-12-23): VERIFIED. Private GitHub main initialized and synchronized; Rojo 7.8.1 CLI and plugin installed; project builds; server responds at localhost:34872; Studio MCP sees the real local place; file-to-Studio live sync verified by creating and deleting a temporary empty folder. At the initial setup, every game module was TODO. Use GAME_CONTEXT.md for the current slot, rarity, and pity requirements.
 
 ## M01 DataService (server)
-Status: TODO
+Status: DONE (2026-12-23)
 ProfileStore wrapper. Load/save Syrup, critters, upgrades, rebirth,
 lastSeen. Contract: GetProfile(player) -> profile | nil.
 NOT: no game logic, no UI. Test: join/leave/rejoin keeps data;
 kill server mid-save, data survives.
+Design follow-up (pending, separate scoped session): reconcile existing profiles for separate pet inventory, pet slots, Force, fusion, group reward and pity-related data once contracts are approved. Preserve the original M01 status and existing player data.
 
 ## M02 FlipService (server) + timing bar (client)
 Status: TODO
 Client sends FlipIntent with timing value; server validates cooldown
-+ zone, rolls Perfect/Good/Burnt + critter, returns result event.
++ zone/griddle access and Force/pan eligibility, rolls Perfect/Good/Burnt + critter, returns result event.
+Home uses highest unlocked pool with reduced rates; public griddle uses visited zone pool. Pity design TODO; no thresholds yet.
 NOT: no currency math beyond granting, no VFX yet (M08).
 Test: spam clicks / fake Perfect from client -> server rejects.
 
@@ -21,24 +23,31 @@ Test: spam clicks / fake Perfect from client -> server rejects.
 Status: TODO
 Critters stack as layers; income ticks server-side; offline calc
 from lastSeen, capped 8h. Test: leave 10 min (mock clock), return,
-correct Syrup. Tower looks right with 1 / 3 / 8 equipped slots (8 is the current MVP target).
+correct Syrup. Includes server-authoritative per-zone Syrup puddle claims (coordinate with M06). Tower looks right with 1 / 3 / 8 equipped slots (8 is the current MVP target).
 
 ## M04 Shop: pans + batter (server validate, client UI)
 Status: TODO
+Design follow-up: tower slots, training upgrades/Force progression, flour bag purchase and pet rolls, pet equip/stat aggregation and fusion. Split into small scoped sub-sessions before implementation; use GAME_CONTEXT.md.
 ## M05 Rebirth (server) + confirmation UI
 Status: TODO
+Brunch unlocks after 1 rebirth; Dessert Bar after 2 is proposed and pending confirmation. Second cost/reset behavior TODO.
 ## M06 Zones unlock (Breakfast/Brunch/Dessert) + teleport pads
 Status: TODO
+400x400 island layout in MAP_SPEC.md: fixed plots, plaza, public/home griddles, internal paths/teleports, shop/gym/obby locations and puddle spawn locations.
 ## M07 Leaderboard + HUD (Syrup counter, per-sec, rebirth progress)
 Status: TODO
+Add My Plot, separate critter and companion pet inventory/equipment, stat display and applicable odds UI. Pity meter is hidden.
 ## M08 Juice pass: flip feedback (see skills/roblox-juice.md)
 Status: TODO
 ## M09 Critter models batch (Blender, see skills/roblox-modeling.md)
 Status: TODO
+Critter tower assets and distinct following companion pet models/visuals.
 ## M10 VFX/SFX pass (see skills/roblox-vfx-sfx.md)
 Status: TODO
 ## M11 Monetization: passes + products, ProcessReceipt server-side,
        idempotent grants, odds UI for paid luck
 Status: TODO
+Deterministic paid pet slot upgrades from 3 to maximum 8 equipped. Prices provisional; do not implement before pricing approval.
 ## M12 Onboarding: first-60-seconds arrows/prompts, no text walls
 Status: TODO
+Scope follow-up: Mini Obby server checkpoint/cooldown/reward validation and one-time group membership reward. Split into dedicated sub-sessions; physical obby in M06.
