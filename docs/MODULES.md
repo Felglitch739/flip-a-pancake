@@ -12,12 +12,13 @@ kill server mid-save, data survives.
 Design follow-up: DONE (2026-12-23) — reconciled v2 schema on `FlipAPancake_PlayerData_v1` for separate critter/pet inventories and equipment, `Force`, `Upgrades.Training`, `UnlockedZones`, `Pity`, `Purchases` (paid pet slots + processed receipts), `Rewards`, and `Obby`. Preserves original M01 status and existing player data.
 
 ## M02 FlipService (server) + timing bar (client)
-Status: TODO
+Status: DONE (2026-12-23)
 Client sends FlipIntent with timing value; server validates cooldown
 + zone/griddle access and Force/pan eligibility, rolls Perfect/Good/Burnt + critter, returns result event.
 Home uses highest unlocked pool with reduced rates; public griddle uses visited zone pool. Pity design TODO; no thresholds yet.
 NOT: no currency math beyond granting, no VFX yet (M08).
 Test: spam clicks / fake Perfect from client -> server rejects.
+Session note (2026-12-23): Implemented M02a (`FlipContract.luau`, `FlipService.luau`, `Main.server.luau`) and M02b (`FlipController.client.luau`) on `felix/m02-flip-service`. Verified via Rojo 7.8.1 build/live-sync + Studio playtest (all 12 client->server functional/anti-cheat checks, Pan/Force + `Critters[uid]` server check, clean console, `screen_capture` at `1386x851`, mobile bounds/touch-target `>=44px` across 4 phone sizes). Pending human diff review before commit; odds/prices/pity thresholds remain `-- TODO`.
 
 ## M03 Tower + Syrup/sec (server) / tower render (client)
 Status: TODO
