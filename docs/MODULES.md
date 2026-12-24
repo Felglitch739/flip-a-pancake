@@ -21,10 +21,11 @@ Test: spam clicks / fake Perfect from client -> server rejects.
 Session note (2026-12-23): Implemented M02a (`FlipContract.luau`, `FlipService.luau`, `Main.server.luau`) and M02b (`FlipController.client.luau`) on `felix/m02-flip-service`. Verified via Rojo 7.8.1 build/live-sync + Studio playtest (all 12 client->server functional/anti-cheat checks, Pan/Force + `Critters[uid]` server check, clean console, `screen_capture` at `1386x851`, mobile bounds/touch-target `>=44px` across 4 phone sizes). Pending human diff review before commit; odds/prices/pity thresholds remain `-- TODO`.
 
 ## M03 Tower + Syrup/sec (server) / tower render (client)
-Status: TODO
+Status: DONE (2026-12-23)
 Critters stack as layers; income ticks server-side; offline calc
 from lastSeen, capped 8h. Test: leave 10 min (mock clock), return,
 correct Syrup. Includes server-authoritative per-zone Syrup puddle claims (coordinate with M06). Tower looks right with 1 / 3 / 8 equipped slots (8 is the current MVP target).
+Session note (2026-12-23): Implemented M03a (`TowerContract.luau` 80L, `TowerService.luau` 125L, `Main.server.luau` +2L), M03b (`PuddleService.luau` 128L, `Main.server.luau` +2L), and M03c (`TowerController.client.luau` 133L) on `felix/m03-tower-income`. Verified via Rojo 7.8.1 build/live-sync + Studio Playtest: clean console, isolated server mock-clock/unit tests (10m exact, no same-session dup, >8h cap, 8-slot clamp, puddle expiry/atomic/scaling), live client->server equip & puddle anti-cheat + live Syrup/sec tick, and `screen_capture` for 1/3/8 slots with zero overlaps (`minGap = 0.04`). Economy multipliers/rewards/visual scales/positions remain `-- TODO` (`-- TODO (M06)` for plot anchor & puddle positions).
 
 ## M04 Shop: pans + batter (server validate, client UI)
 Status: TODO
