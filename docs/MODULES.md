@@ -37,8 +37,10 @@ Status: DONE (2026-12-24)
 Brunch unlocks after 1 rebirth; Dessert Bar after 2 is proposed and pending confirmation. Second cost/reset behavior TODO.
 Session note (2026-12-24): Implemented M05a (`RebirthContract.luau` 96L, `RebirthService.luau` 119L, `Main.server.luau` +2L) and M05b (`RebirthController.client.luau` 155L) on `felix/m05-rebirth`. Verified via Rojo 7.8.1 build/live-sync + Studio playtest: zero game console errors, 29/29 isolated server unit/anti-cheat checks (forbidden keys, insufficient/NaN Syrup, atomic Tier 1 25,000 Syrup -> `Brunch` reset/keep, cooldown spam rejection, Tier 2 placeholder -> `DessertBar`, `MaxRebirthReached`, `NoProfile`), 7/7 live client->server RemoteEvent anti-cheat/sync/double-click checks, `screen_capture` (`M05_RebirthClosed`, `M05_RebirthModalOpen`), and 23/23 mobile touch-target (`>= 44x44px`) & zero-overlap checks across `320x568`..`667x317`. Tier 2 cost (`100,000` placeholder), Dessert Bar rule confirmation, and rebirth bonus multipliers remain `-- TODO`; M02/M03/M04 untouched. Pending human diff review before commit.
 ## M06 Zones unlock (Breakfast/Brunch/Dessert) + teleport pads
-Status: TODO
-400x400 island layout in MAP_SPEC.md: fixed plots, plaza, public/home griddles, internal paths/teleports, shop/gym/obby locations and puddle spawn locations.
+Status: DONE (2026-12-24; reviewed blockout)
+Runtime 400x400 layout in MAP_SPEC.md: plaza, eight fixed home plots, three districts, public/home griddles, entry/return pads and shop/gym/obby references. ZoneContract defines layout, portal IDs and remotes; ZoneService validates profile unlocks, pad distance, cooldown and entrance crossings. ZoneController shows contextual travel controls.
+Verified: Rojo build and live-sync, Studio playtest, layout dimensions, locked/allowed travel, invalid/spoofed payloads, pad distance and cooldown, plot assignment/release, and iPhone 7 landscape (200x48 travel button, no overlap with existing controls, tap reached home). ProfileStore used Studio fallback without persistent saves.
+Follow-up sub-block: wire tower and puddles to physical anchors, training to the assigned plot's station, and flip context to physical griddle proximity. Gym and Mini Obby in this block are layout references.
 ## M07 Leaderboard + HUD (Syrup counter, per-sec, rebirth progress)
 Status: TODO
 Add My Plot, separate critter and companion pet inventory/equipment, stat display and applicable odds UI. Pity meter is hidden.
