@@ -8,6 +8,14 @@ Two-person, part-time, async team:
 
 Map and district layout: `docs/MAP_SPEC.md`. Full design: `docs/GAME_CONTEXT.md`. Agent contract: `AGENTS.md`. How we operate: `docs/OPERATING_MODEL.md`. Leo start here: `docs/LEO_ONBOARDING.md`.
 
+## Revisión del prototipo en esta rama
+
+[Guía para revisar el juego desde GitHub](docs/REVIEW.md) · [Video de escritorio](refs/SkyShowcase.mp4) · [Video de móvil simulado](refs/SkyShowcase-mobile.mp4)
+
+Cuatro vuelos controlados en Roblox Studio, desde Plaza hasta Starlight. Las especies se fijaron para comparar las animaciones. Los videos se incluyen sin audio.
+
+![ButterBlob, BerryBear, BaconDragon y GoldenSyrupTitan en el cielo compartido](refs/SkyShowcase.jpg)
+
 ## Setup (first time, ~15 min)
 
 1. Clone the repo (private):
