@@ -120,14 +120,14 @@ function ZoneService.GetPlayerPosition(player: Player): Vector3?
 	return if root then root.Position else nil
 end
 
-function ZoneService.GetGriddleContext(player: Player): (FlipContract.GriddleContext?, ZoneContract.ZoneId?)
+function ZoneService.GetGriddleContext(player: Player): (FlipContract.GriddleContext?, ZoneContract.ZoneId?, BasePart?)
 	local position = ZoneService.GetPlayerPosition(player)
-	if not position then return nil, nil end
+	if not position then return nil, nil, nil end
 
 	local plot = ZoneService.GetPlot(player)
 	local home = if plot then plot:FindFirstChild("HomeGriddle") else nil
 	if home and home:IsA("BasePart") and (position - home.Position).Magnitude <= GRIDDLE_RANGE then
-		return "Home", nil
+		return "Home", nil, home
 	end
 
 	local zone = ZoneContract.GetDistrictAt(position)
@@ -136,11 +136,11 @@ function ZoneService.GetGriddleContext(player: Player): (FlipContract.GriddleCon
 		for _, part in district:GetChildren() do
 			if part:IsA("BasePart") and part.Name:match("^PublicGriddle%d+$")
 				and (position - part.Position).Magnitude <= GRIDDLE_RANGE then
-				return "Public", zone
+				return "Public", zone, part
 			end
 		end
 	end
-	return nil, nil
+	return nil, nil, nil
 end
 
 local function moveAvatar(character: Model, root: BasePart, destination: CFrame)

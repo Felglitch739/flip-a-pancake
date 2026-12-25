@@ -18,8 +18,10 @@ export type FlipResultPayload = {
 	Critter: CritterResult?,
 	Cooldown: number?,
 	PerfectStreak: number?,
+	Station: BasePart?,
+	Pan: string?,
 }
-export type Remotes = { FlipIntent: RemoteEvent, FlipResult: RemoteEvent }
+export type Remotes = { FlipIntent: RemoteEvent, FlipResult: RemoteEvent, FlipPresentation: RemoteEvent }
 
 local FlipContract = {}
 
@@ -109,12 +111,14 @@ function FlipContract.GetRemotes(): Remotes
 		end
 		return {
 			FlipIntent = getOrCreate(FlipContract.FLIP_INTENT_NAME),
+			FlipPresentation = getOrCreate("FlipPresentation"),
 			FlipResult = getOrCreate(FlipContract.FLIP_RESULT_NAME),
 		}
 	end
 	local folder = ReplicatedStorage:WaitForChild(FlipContract.REMOTES_FOLDER_NAME)
 	return {
 		FlipIntent = folder:WaitForChild(FlipContract.FLIP_INTENT_NAME) :: RemoteEvent,
+		FlipPresentation = folder:WaitForChild("FlipPresentation") :: RemoteEvent,
 		FlipResult = folder:WaitForChild(FlipContract.FLIP_RESULT_NAME) :: RemoteEvent,
 	}
 end

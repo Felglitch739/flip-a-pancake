@@ -8,6 +8,7 @@ local DataService = require(script.Parent.DataService)
 local ZoneService = require(script.Parent.ZoneService)
 local FlipContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FlipContract") :: any)
 
+local P = require(ReplicatedStorage.Shared.ProgressionContract)
 local FlipService = {}
 
 local lastFlipAt: { [Player]: number } = {}
@@ -53,7 +54,7 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 	local prev = lastFlipAt[player]
 	if prev and (now - prev) < FlipContract.FLIP_COOLDOWN_SECONDS then return reject("Cooldown") end
 
-	local griddle, publicZone = ZoneService.GetGriddleContext(player)
+	local griddle, publicZone, station = ZoneService.GetGriddleContext(player)
 	if not griddle then return reject("TooFarFromGriddle") end
 
 	local zone = if griddle == "Home"
@@ -61,12 +62,12 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 		else publicZone
 	if not zone or profile.Data.UnlockedZones[zone] ~= true then return reject("ZoneLocked") end
 
-	local panTier = profile.Data.Upgrades.Pan
-	if typeof(panTier) ~= "number" or panTier ~= math.floor(panTier) or panTier < 1 or panTier > FlipContract.MAX_PAN_TIER then
-		return reject("InvalidPan")
-	end
+	local gear = profile.Data.Gear
+	local pan = P.Find("Pan", gear.ActivePan)
+	if not pan or not gear.Pan[pan.Id] then return reject("InvalidPan") end
+	if not gear.Griddle[gear.ActiveGriddle] or not P.Find("Griddle", gear.ActiveGriddle) then return reject("InvalidGriddle") end
 	local force = profile.Data.Force
-	if typeof(force) ~= "number" or force ~= force or force < FlipContract.GetRequiredForceForPan(panTier) then
+	if typeof(force) ~= "number" or force ~= force or force == math.huge or force < FlipContract.GetRequiredForceForPan(pan.Tier) then
 		return reject("InsufficientForce")
 	end
 
@@ -77,12 +78,11 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 
 	local critterResult: FlipContract.CritterResult? = nil
 	if quality ~= "Burnt" then
-		local rareMult = (if griddle == "Home" then FlipContract.HOME_RATE_MULTIPLIER else 1)
-			* (if quality == "Perfect" then FlipContract.PERFECT_RARE_BOOST else 1)
+		local speciesMult, sizeMult, skinMult = P.Multipliers(gear, profile.Data.Upgrades, griddle == "Home", quality == "Perfect")
 		-- TODO: apply server-side Pity once thresholds exist in DECISIONS.md
-		local species = rollWeighted(FlipContract.CRITTER_POOL, rareMult)
-		local size = rollWeighted(FlipContract.SIZE_TIERS, rareMult)
-		local skin = rollWeighted(FlipContract.SKIN_TIERS, rareMult)
+		local species = rollWeighted(FlipContract.CRITTER_POOL, speciesMult)
+		local size = rollWeighted(FlipContract.SIZE_TIERS, sizeMult)
+		local skin = rollWeighted(FlipContract.SKIN_TIERS, skinMult)
 		local uid = HttpService:GenerateGUID(false)
 		profile.Data.Critters[uid] = { Id = species.Id, Size = size.Id, Skin = skin.Id }
 		critterResult = { Uid = uid, Id = species.Id, Rarity = species.Rarity or "Common", Size = size.Id, Skin = skin.Id }
@@ -93,6 +93,8 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 		Quality = quality,
 		Zone = zone,
 		Griddle = griddle,
+		Station = station,
+		Pan = pan.Id,
 		Critter = critterResult,
 		Cooldown = FlipContract.FLIP_COOLDOWN_SECONDS,
 		PerfectStreak = streak,
@@ -104,7 +106,17 @@ function FlipService.Init(): ()
 	initialized = true
 	local remotes = FlipContract.GetRemotes()
 	table.insert(connections, remotes.FlipIntent.OnServerEvent:Connect(function(player: Player, rawPayload: unknown)
-		remotes.FlipResult:FireClient(player, FlipService.ProcessIntent(player, rawPayload))
+		local result = FlipService.ProcessIntent(player, rawPayload)
+		remotes.FlipResult:FireClient(player, result)
+		if result.Accepted then
+			local c = result.Critter
+			-- Presentation only. Keep inventory UIDs private.
+			remotes.FlipPresentation:FireAllClients({
+				UserId = player.UserId, Station = result.Station, Pan = result.Pan,
+				Quality = result.Quality, Streak = result.PerfectStreak,
+				Reveal = if c then {Id = c.Id, Rarity = c.Rarity, Size = c.Size, Skin = c.Skin} else nil,
+			})
+		end
 	end))
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
 		lastFlipAt[player] = nil
