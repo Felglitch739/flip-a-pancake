@@ -12,6 +12,7 @@ local FORBIDDEN_KEYS: { [string]: boolean } = {
 	Critters = true, Pets = true, Admin = true, Bypass = true, Free = true,
 }
 
+local P = require(ReplicatedStorage.Shared.ProgressionContract)
 local RebirthService = {}
 local connections: { RBXScriptConnection } = {}
 local lastRebirthAt: { [Player]: number } = {}
@@ -35,7 +36,6 @@ local function buildState(data: DataService.ProfileData?, accepted: boolean?, re
 		Reason = reason,
 		Action = action,
 		Rebirth = rebirth,
-		MaxRebirth = RebirthContract.MAX_REBIRTH,
 		Syrup = syrup,
 		NextTier = if nextTier then nextTier.Tier else nil,
 		NextCost = if nextTier then nextTier.Cost else nil,
@@ -81,27 +81,27 @@ function RebirthService.ProcessIntent(
 	end
 
 	inFlight[player] = true
-	local currentRebirth = math.max(0, math.floor(data.Rebirth))
+	local currentRebirth = data.Rebirth
 	local nextTier = RebirthContract.GetNextTier(currentRebirth)
 	if not nextTier then
 		inFlight[player] = nil
-		return buildState(data, false, "MaxRebirthReached", "Rebirth")
+		return buildState(data, false, "InvalidRebirth", "Rebirth")
 	end
-	if typeof(data.Syrup) ~= "number" or data.Syrup ~= data.Syrup or data.Syrup < nextTier.Cost then
+	if not RebirthContract.CanAffordNextRebirth(currentRebirth, data.Syrup) then
 		inFlight[player] = nil
 		return buildState(data, false, "InsufficientSyrup", "Rebirth")
 	end
 
 	-- Atomic reset + rebirth increment + zone unlock (zero yields).
 	-- Keeps: Critters, EquippedCritters, Upgrades.Slots, Pets, EquippedPets, Purchases, UnlockedZones, Pity, Rewards, Obby.
-	data.Syrup = 0
+	data.Syrup -= nextTier.Cost
 	data.Force = 0
-	data.Upgrades.Pan = 1
-	data.Upgrades.Batter = 1
-	data.Upgrades.Training = 1
+	data.Upgrades.Pan -= data.Upgrades.Pan % P.Interval
+	data.Upgrades.Batter -= data.Upgrades.Batter % P.Interval
+	P.ResolvePan(data.Gear, data.Force)
 	data.Rebirth = nextTier.Tier
 	data.UnlockedZones.Breakfast = true
-	data.UnlockedZones[nextTier.UnlockZone] = true
+	if nextTier.UnlockZone then data.UnlockedZones[nextTier.UnlockZone] = true end
 	lastRebirthAt[player] = now
 	inFlight[player] = nil
 

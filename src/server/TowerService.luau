@@ -6,6 +6,7 @@ local ZoneService = require(script.Parent.ZoneService)
 local TowerRenderer = require(script.Parent.TowerRenderer)
 local TowerContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TowerContract") :: any)
 local FORBIDDEN_KEYS: { string } = { "Syrup", "SyrupPerSec", "Slots", "MaxSlots", "OfflineAward", "Accepted", "Equipped" }
+local Rebirth = require(ReplicatedStorage.Shared.RebirthContract)
 local TowerService = {}
 local sessionApplied: { [Player]: boolean } = {}
 local connections: { RBXScriptConnection } = {}
@@ -30,7 +31,7 @@ local function buildState(data: DataService.ProfileData, accepted: boolean?, rea
 	local maxSlots, layers, rate = sanitizeEquipped(data), {} :: { TowerContract.EquippedLayer }, 0
 	for _, uid in data.EquippedCritters do
 		local c = data.Critters[uid]
-		local perSec = TowerContract.GetCritterSyrupPerSec(c)
+		local perSec = TowerContract.GetCritterSyrupPerSec(c) * Rebirth.IncomeFactor(data.Rebirth)
 		rate += perSec
 		table.insert(layers, { Uid = uid, Id = c.Id, Size = c.Size, Skin = c.Skin, SyrupPerSec = perSec })
 	end
@@ -45,7 +46,7 @@ function TowerService.ApplyOfflineIncome(player: Player, profile: DataService.Pl
 	if sessionApplied[player] then return 0 end
 	sessionApplied[player] = true
 	local maxSlots = sanitizeEquipped(profile.Data)
-	local rate = TowerContract.ComputeTowerSyrupPerSec(profile.Data.Critters, profile.Data.EquippedCritters, maxSlots)
+	local rate = TowerContract.ComputeTowerSyrupPerSec(profile.Data.Critters, profile.Data.EquippedCritters, maxSlots) * Rebirth.IncomeFactor(profile.Data.Rebirth)
 	local now = nowOverride or clockFn()
 	local award = TowerContract.ComputeOfflineSyrup(rate, profile.Data.LastSeen, now)
 	if award > 0 then profile.Data.Syrup += award end

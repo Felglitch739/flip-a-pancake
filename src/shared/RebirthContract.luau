@@ -8,7 +8,7 @@ local FlipContract = require(script.Parent.FlipContract)
 export type RebirthTierDef = {
 	Tier: number,
 	Cost: number,
-	UnlockZone: FlipContract.ZoneId,
+	UnlockZone: FlipContract.ZoneId?,
 	Label: string,
 	IsPlaceholder: boolean,
 }
@@ -18,7 +18,6 @@ export type RebirthStatePayload = {
 	Reason: string?,
 	Action: string?,
 	Rebirth: number,
-	MaxRebirth: number,
 	Syrup: number,
 	NextTier: number?,
 	NextCost: number?,
@@ -40,29 +39,35 @@ RebirthContract.REBIRTH_TIERS = {
 	[1] = { Tier = 1, Cost = 25000, UnlockZone = "Brunch", Label = "Brunch", IsPlaceholder = false },
 	[2] = { Tier = 2, Cost = 100000, UnlockZone = "DessertBar", Label = "Dessert Bar (TODO)", IsPlaceholder = true },
 } :: { [number]: RebirthTierDef }
-RebirthContract.MAX_REBIRTH = #RebirthContract.REBIRTH_TIERS
-
+-- Trial economy: retain both M05 anchors. Later costs grow linearly.
+-- Each additional Rebirth adds less income, asymptotically approaching double.
+RebirthContract.BONUS_SCALE = 4
+function RebirthContract.IncomeFactor(count: number): number
+	return 1 + count / (count + RebirthContract.BONUS_SCALE)
+end
 RebirthContract.RESET_SUMMARY = {
-	"Syrup -> 0",
-	"Force -> 0",
-	"Pan, Batter & Training -> Lv.1",
+	"Pay cost only. Force resets. Pan & batter fall to last +5 milestone.",
 }
 RebirthContract.KEEP_SUMMARY = {
-	"Critters & Tower Slots",
-	"Pets & Extra Pet Slots",
-	"Unlocked Zones, Pity & Rewards",
+	"Keep gear, griddle, gym, pets, tower, slots and zones.",
 }
 
 function RebirthContract.GetTier(tier: number): RebirthTierDef?
 	if typeof(tier) ~= "number" or tier ~= math.floor(tier) then return nil end
-	return RebirthContract.REBIRTH_TIERS[tier]
+	if tier <= 0 or tier == math.huge then return nil end
+	if tier <= 2 then return RebirthContract.REBIRTH_TIERS[tier] end
+	local first, second = RebirthContract.REBIRTH_TIERS[1], RebirthContract.REBIRTH_TIERS[2]
+	local cost = second.Cost + (tier - 2) * (second.Cost - first.Cost)
+	if cost == math.huge then return nil end
+	return {Tier = tier, Cost = cost, Label = "Income", IsPlaceholder = true, UnlockZone = nil}
 end
 
 function RebirthContract.GetNextTier(currentRebirth: number): RebirthTierDef?
 	if typeof(currentRebirth) ~= "number" or currentRebirth ~= math.floor(currentRebirth) or currentRebirth < 0 then
 		return nil
 	end
-	return RebirthContract.REBIRTH_TIERS[currentRebirth + 1]
+	if currentRebirth + 1 == currentRebirth then return nil end
+	return RebirthContract.GetTier(currentRebirth + 1)
 end
 
 function RebirthContract.CanAffordNextRebirth(currentRebirth: number, syrup: number): boolean
