@@ -2,11 +2,13 @@
 
 local Players = game:GetService("Players")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local P = require(ReplicatedStorage.Shared.ProgressionContract)
 local ProfileStore = require(script.Parent.ProfileStore)
 
 export type CritterEntry = { Id: string, Size: string, Skin: string }
 export type PetEntry = { Id: string, Evolution: string }
-export type UpgradesData = { Pan: number, Batter: number, Slots: number, Training: number }
+export type UpgradesData = P.Levels
 export type PurchasesData = { ExtraPetSlots: number, ProcessedReceipts: { [string]: boolean } }
 export type PityData = { Critters: { [string]: number }, Pets: { [string]: number } }
 export type RewardsData = { GroupClaimed: boolean }
@@ -20,6 +22,8 @@ export type ProfileData = {
 	EquippedPets: { string },
 	Force: number,
 	Upgrades: UpgradesData,
+	Gear: P.Gear,
+	ProgressionVersion: number,
 	Rebirth: number,
 	UnlockedZones: { [string]: boolean },
 	Pity: PityData,
@@ -40,7 +44,10 @@ local PROFILE_TEMPLATE: ProfileData = {
 	Pets = {},
 	EquippedPets = {},
 	Force = 0,
-	Upgrades = { Pan = 1, Batter = 1, Slots = 3, Training = 1 },
+	Upgrades = { Pan = 1, Griddle = 0, Batter = 1, Slots = 3, Training = 1 },
+	-- Reconcile fills missing keys before migration, including on fresh profiles.
+	ProgressionVersion = 0,
+	Gear = P.DefaultGear(),
 	Rebirth = 0,
 	UnlockedZones = { Breakfast = true },
 	Pity = { Critters = {}, Pets = {} },
@@ -68,11 +75,27 @@ local function disconnectList(list: { { Disconnect: (self: any) -> () } }?)
 	end
 end
 
-local function reconcileData(data: ProfileData)
+function DataService.ReconcileProgression(data: ProfileData): ()
+	local u, gear = data.Upgrades, data.Gear
+	local legacy = data.ProgressionVersion == 0
+	local function bounded(n: number, lo: number, hi: number): number
+		if typeof(n) ~= "number" or n ~= n or math.abs(n) == math.huge then return lo end
+		return math.clamp(math.floor(n), lo, hi)
+	end
 	data.UnlockedZones.Breakfast = true
-	data.Upgrades.Slots = math.max(3, data.Upgrades.Slots)
-	data.Upgrades.Training = math.max(1, data.Upgrades.Training)
-	data.Purchases.ExtraPetSlots = math.clamp(data.Purchases.ExtraPetSlots, 0, 5)
+	u.Slots = bounded(u.Slots, 3, 8)
+	data.Purchases.ExtraPetSlots = bounded(data.Purchases.ExtraPetSlots, 0, 5)
+	for _, key in {"Pan", "Batter", "Training", "Griddle"} do
+		local value = (u :: any)[key]
+		if legacy and key ~= "Griddle" then value = (bounded(value, 1, 3) - 1) * P.Interval end
+		(u :: any)[key] = bounded(value, 0, P.MaxLevel)
+	end
+	P.Unlock(gear, u)
+	if legacy then gear.PreferredPan = P.Catalog.Pan[1 + u.Pan / P.Interval].Id end
+	if not gear.Pan[gear.PreferredPan] or not P.Find("Pan", gear.PreferredPan) then gear.PreferredPan = "Hierro" end
+	if not gear.Griddle[gear.ActiveGriddle] or not P.Find("Griddle", gear.ActiveGriddle) then gear.ActiveGriddle = "Coral" end
+	P.ResolvePan(gear, data.Force)
+	data.ProgressionVersion = 1
 end
 
 local function loadProfile(player: Player)
@@ -93,7 +116,7 @@ local function loadProfile(player: Player)
 
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
-	reconcileData(profile.Data)
+	DataService.ReconcileProgression(profile.Data)
 
 	local connections: { { Disconnect: (self: any) -> () } } = {}
 

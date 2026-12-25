@@ -58,3 +58,6 @@ Deterministic paid pet slot upgrades from 3 to maximum 8 equipped. Prices provis
 ## M12 Onboarding: first-60-seconds arrows/prompts, no text walls
 Status: TODO
 Scope follow-up: Mini Obby server checkpoint/cooldown/reward validation and one-time group membership reward. Split into dedicated sub-sessions; physical obby in M06.
+
+## Progression after M06 · 2026-12-25
+Status: DOING on felix/progression-plot from 5d746f1. M01 migration and gear, M04 shop/train, M02 weights, M05 repeatable Rebirth and M03 earnings built and synchronized. Next: M07 side HUD and collections, M06 plot visuals, M08 presentation hook, Studio QA. No release.

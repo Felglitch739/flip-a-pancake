@@ -7,9 +7,9 @@ local DataService = require(script.Parent.DataService)
 local ZoneService = require(script.Parent.ZoneService)
 local ShopContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopContract") :: any)
 
-local FORBIDDEN_KEYS: { string } = { "Force", "Amount", "Gain", "Cooldown", "Training", "TrainingTier", "Syrup", "Accepted", "Upgrades" }
+local P = require(ReplicatedStorage.Shared.ProgressionContract)
 
-local TRAINING_RANGE = 7
+local TRAINING_RANGE = ShopContract.TRAINING_RANGE
 local TrainingService = {}
 local lastTrainAt: { [Player]: number } = {}
 local connections: { RBXScriptConnection } = {}
@@ -44,8 +44,8 @@ function TrainingService.ProcessTrainIntent(player: Player, rawPayload: unknown,
 
 	if typeof(rawPayload) ~= "table" then return buildState(false, "InvalidPayload", fallbackForce, nil, fallbackTier, nil) end
 	local payload = rawPayload :: { [string]: unknown }
-	for _, key in FORBIDDEN_KEYS do
-		if payload[key] ~= nil then return buildState(false, "InvalidPayload", fallbackForce, nil, fallbackTier, nil) end
+	for key in payload do
+		if key ~= "Action" then return buildState(false, "InvalidPayload", fallbackForce, nil, fallbackTier, nil) end
 	end
 	if not profile then return buildState(false, "NoProfile", 0, nil, ShopContract.MIN_TRAINING_TIER, nil) end
 
@@ -59,7 +59,7 @@ function TrainingService.ProcessTrainIntent(player: Player, rawPayload: unknown,
 	if payload.Action == "Sync" then
 		return buildState(true, nil, fallbackForce, 0, trainingTier, getRemainingCooldown(player, now))
 	end
-	if payload.Action ~= nil and payload.Action ~= "Train" then
+	if payload.Action ~= "Train" then
 		return buildState(false, "InvalidAction", fallbackForce, nil, trainingTier, nil)
 	end
 
@@ -81,7 +81,8 @@ function TrainingService.ProcessTrainIntent(player: Player, rawPayload: unknown,
 
 	lastTrainAt[player] = now
 	local gain = ShopContract.GetForceGain(trainingTier)
-	data.Force += gain
+	data.Force = math.round((data.Force + gain) * 1000) / 1000
+	P.ResolvePan(data.Gear, data.Force)
 	return buildState(true, nil, data.Force, gain, trainingTier, ShopContract.TRAINING_COOLDOWN_SECONDS)
 end
 

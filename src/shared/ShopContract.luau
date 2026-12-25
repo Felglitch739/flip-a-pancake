@@ -3,12 +3,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local FlipContract = require(script.Parent.FlipContract)
+local P = require(script.Parent.ProgressionContract)
 
-export type UpgradeCategory = "Pan" | "Batter" | "Slots" | "Training"
-export type UpgradesSnapshot = { Pan: number, Batter: number, Slots: number, Training: number }
-export type ShopBuyIntentPayload = { Action: ("Buy" | "Sync")?, Category: UpgradeCategory?, TargetTier: number? }
-export type ShopStatePayload = { Accepted: boolean?, Reason: string?, Category: UpgradeCategory?, NewTier: number?, PricePaid: number?, Syrup: number, Force: number, Upgrades: UpgradesSnapshot, NextPrices: { [UpgradeCategory]: number? }, NextPanRequiredForce: number? }
+export type UpgradeCategory = "Griddle" | "Pan" | "Batter" | "Slots" | "Training"
+export type UpgradesSnapshot = P.Levels
+export type ShopBuyIntentPayload = { Action: ("Buy" | "Equip" | "Sync")?, Model: string?, Category: UpgradeCategory?, TargetTier: number? }
+export type ShopStatePayload = { Accepted: boolean?, Reason: string?, Category: UpgradeCategory?, NewTier: number?, PricePaid: number?, Syrup: number, Force: number, Upgrades: UpgradesSnapshot, NextPrices: { [UpgradeCategory]: number? }, Gear: P.Gear, Cap: number }
 export type TrainForceIntentPayload = { Action: ("Train" | "Sync")? }
 export type TrainForceStatePayload = { Accepted: boolean?, Reason: string?, Force: number, Gain: number?, TrainingTier: number, Cooldown: number, RemainingCooldown: number? }
 export type Remotes = { ShopBuyIntent: RemoteEvent, ShopState: RemoteEvent, TrainForceIntent: RemoteEvent, TrainForceState: RemoteEvent }
@@ -16,46 +16,28 @@ export type Remotes = { ShopBuyIntent: RemoteEvent, ShopState: RemoteEvent, Trai
 local ShopContract = {}
 ShopContract.REMOTES_FOLDER_NAME = "Remotes"
 ShopContract.REMOTE_NAMES = { "ShopBuyIntent", "ShopState", "TrainForceIntent", "TrainForceState" }
-ShopContract.CATEGORIES = { "Pan", "Batter", "Slots", "Training" } :: { UpgradeCategory }
-ShopContract.MIN_PAN_TIER, ShopContract.MAX_PAN_TIER = 1, FlipContract.MAX_PAN_TIER
-ShopContract.MIN_BATTER_TIER, ShopContract.MAX_BATTER_TIER = 1, 3
+ShopContract.CATEGORIES = { "Pan", "Griddle", "Batter", "Slots", "Training" } :: { UpgradeCategory }
 ShopContract.MIN_SLOTS, ShopContract.MAX_SLOTS = 3, 8
-ShopContract.MIN_TRAINING_TIER, ShopContract.MAX_TRAINING_TIER = 1, 3
-ShopContract.TRAINING_STATION_NAMES = { [1] = "Dumbbell", [2] = "Bar", [3] = "Machine" } :: { [number]: string }
-
--- TODO: replace placeholder prices, Batter multipliers, cooldown, and Force gains from PRD
-ShopContract.PAN_PRICES = { [2] = 25, [3] = 100 } :: { [number]: number } -- TODO: finalize Pan prices from PRD
-ShopContract.BATTER_PRICES = { [2] = 25, [3] = 100 } :: { [number]: number } -- TODO: finalize Batter prices from PRD
-ShopContract.SLOTS_PRICES = { [4] = 20, [5] = 40, [6] = 80, [7] = 160, [8] = 320 } :: { [number]: number } -- TODO: finalize Slot prices from PRD
-ShopContract.TRAINING_PRICES = { [2] = 30, [3] = 120 } :: { [number]: number } -- TODO: finalize Training station prices from PRD
-ShopContract.BATTER_MULTIPLIERS = { [1] = 1, [2] = 1.5, [3] = 2 } :: { [number]: number } -- TODO: finalize Batter multipliers from PRD
-ShopContract.TRAINING_COOLDOWN_SECONDS = 0.75 -- TODO: finalize Force training cooldown
-ShopContract.FORCE_GAIN_BY_TRAINING_TIER = { [1] = 1, [2] = 3, [3] = 6 } :: { [number]: number } -- TODO: finalize Force gain per training tier
-
+ShopContract.MIN_TRAINING_TIER, ShopContract.MAX_TRAINING_TIER = 0, P.MaxLevel
+ShopContract.TRAINING_COOLDOWN_SECONDS = 0.75
+ShopContract.TRAINING_RANGE = 7
+-- Trial curve anchored to the previous M04 placeholder costs, not final pricing.
+local basePrices: {[string]: number} = {Pan = 25, Griddle = 25, Batter = 25, Training = 30}
+local slotPrices: {[number]: number} = { [4] = 20, [5] = 40, [6] = 80, [7] = 160, [8] = 320 }
 function ShopContract.IsValidCategory(category: unknown): boolean
-	return category == "Pan" or category == "Batter" or category == "Slots" or category == "Training"
+	return typeof(category) == "string" and (category == "Slots" or basePrices[category] ~= nil)
 end
 function ShopContract.GetBounds(category: UpgradeCategory): (number, number)
-	if category == "Pan" then return ShopContract.MIN_PAN_TIER, ShopContract.MAX_PAN_TIER end
-	if category == "Batter" then return ShopContract.MIN_BATTER_TIER, ShopContract.MAX_BATTER_TIER end
 	if category == "Slots" then return ShopContract.MIN_SLOTS, ShopContract.MAX_SLOTS end
-	return ShopContract.MIN_TRAINING_TIER, ShopContract.MAX_TRAINING_TIER
+	return 0, P.MaxLevel
 end
 function ShopContract.GetUpgradePrice(category: UpgradeCategory, targetTier: number): number?
-	if category == "Pan" then return ShopContract.PAN_PRICES[targetTier] end
-	if category == "Batter" then return ShopContract.BATTER_PRICES[targetTier] end
-	if category == "Slots" then return ShopContract.SLOTS_PRICES[targetTier] end
-	if category == "Training" then return ShopContract.TRAINING_PRICES[targetTier] end
-	return nil
-end
-function ShopContract.GetBatterMultiplier(batterTier: number): number
-	return ShopContract.BATTER_MULTIPLIERS[batterTier] or 1
+	if category == "Slots" then return slotPrices[targetTier] end
+	if targetTier < 1 or targetTier > P.MaxLevel or targetTier % 1 ~= 0 then return nil end
+	return basePrices[category] * targetTier ^ 2
 end
 function ShopContract.GetForceGain(trainingTier: number): number
-	return ShopContract.FORCE_GAIN_BY_TRAINING_TIER[trainingTier] or 0
-end
-function ShopContract.GetRequiredForceForPan(panTier: number): number
-	return FlipContract.GetRequiredForceForPan(panTier)
+	return P.Factor(trainingTier)
 end
 function ShopContract.GetRemotes(): Remotes
 	local result: { [string]: RemoteEvent } = {}
