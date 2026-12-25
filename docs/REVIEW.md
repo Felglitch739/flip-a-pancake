@@ -47,3 +47,7 @@ Los modelos de vuelo son provisionales y están hechos con piezas de Studio. [Ca
 2. Identifica dónde se pierde de vista el pancake, cuándo se reconoce cada especie y qué tapa el HUD en móvil. Señala segundos concretos.
 3. Sigue en el código el recorrido desde el primer tiro hasta el primer ingreso de Syrup. Busca pasos confusos, tiempos muertos y decisiones que parezcan iguales.
 4. Ordena los cinco cambios de mayor impacto. Para cada uno incluye evidencia, efecto en el jugador, cambio mínimo y cómo comprobarlo en una partida de 20 minutos. Distingue observaciones de hipótesis que requieran jugar.
+
+## Comparación más reciente de Rooftops y Clouds
+
+[Plan, capturas y dos vuelos sin HUD](CLOUD-TRANSITION.md). La muestra baja usa el paisaje real de Breakfast. En la alta, el pancake roza una nube y conserva la crema durante la bajada antes de transformarse.

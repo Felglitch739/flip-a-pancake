@@ -70,3 +70,6 @@ Status DOING. Local Rooftops / Clouds sample with procedural flight morphs for a
 
 ### M08 · SkyShowcase · 2026-12-25
 Status DOING. The Studio sample now covers all four species with the HUD on. BerryBear waves, BaconDragon exhales sparks, ButterBlob spreads at contact and the Titan lifts its crown with trailing syrup. The client defers creation of the reveal rig, restores each kitchen part's previous visibility and refreshes the meter only when displayed state changes. [Review clips, capture conditions and open questions](REVIEW.md). These are controlled presentation events. Balance, R6, simultaneous players and physical phone performance remain open.
+
+### M08 · Roce con la nube
+La muestra de 24 y 69 studs en Studio confirmó el roce y la cobertura visible durante la caída en el tiro alto, la ausencia de cobertura en el bajo y la restauración de cámara en ambos. Se retiraron los tejados flotantes de la escenografía. [Plan y comparación sin HUD](CLOUD-TRANSITION.md).

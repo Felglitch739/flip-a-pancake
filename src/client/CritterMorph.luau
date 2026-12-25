@@ -10,7 +10,7 @@ local function ease(t: number): number
 	return t*t*(3-2*t)
 end
 
-return function(prize: any,piece: (string,Vector3,string,CFrame,Enum.PartType)->Part,cake: Part,butter: Part,syrup: Part)
+return function(prize: any,piece: (string,Vector3,string,CFrame,Enum.PartType)->Part,cake: Part,butter: Part,syrup: Part,coated: boolean)
 	local id,skin=prize.Id,prize.Skin
 	local scale,rank=sizes[prize.Size] or 1,ranks[prize.Rarity] or 1
 	local tint=skins[skin] or species[id] or "ffbe51"
@@ -91,7 +91,7 @@ return function(prize: any,piece: (string,Vector3,string,CFrame,Enum.PartType)->
 	return function(pos: Vector3,camera: Camera,u: number,after: number,reduced: boolean)
 		if not start then start=cake.CFrame.Rotation end
 		local face=CFrame.lookAt(pos,camera.CFrame.Position)
-		local form=ease((u-.45)/.32)
+		local form=if coated then ease((u-.83)/.17) else ease((u-.45)/.32)
 		local lock=ease((u-.27)/.19)
 		local wobble=math.sin((u-.27)*44)*(1-form)
 		local hue=if skin=="Rainbow" and not reduced then Color3.fromHSV((u+math.max(0,after)*.55)%1,.7,1) else Color3.fromHex(tint)
@@ -133,14 +133,14 @@ return function(prize: any,piece: (string,Vector3,string,CFrame,Enum.PartType)->
 			if p.Name=="Guess" or p.Name=="GuessWing" then
 				local peak=if p.Name=="Guess" then .365 else .49
 				local pulse=1-ease(math.abs(u-peak)/.075)
-				if pulse==0 and p.Transparency==1 then continue end
+				if (coated or pulse==0) and p.Transparency==1 then continue end
 				p.Transparency=1-pulse
 				p.Size=node.size*math.max(.02,pulse)
 				p.CFrame=root*cf
 				continue
 			end
 			if p.Name=="Spark" then
-				if reduced or age>.49 then
+				if reduced or age>.49 or (coated and u<.86) then
 					if p.Transparency~=1 then p.Transparency=1 end
 					continue
 				end

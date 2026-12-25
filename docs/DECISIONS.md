@@ -38,3 +38,5 @@
 - 2026-12-25 M08 local sample. Felix requested an in-flight pancake transformation. CritterMorph animates the existing server reveal with two transient silhouettes, rarity sparks, skin tint and size-dependent impact. Visuals only. Studio parts are provisional. Keep cumulative rolls, collection IDs and weights until review. See SKY-CATALOG.md for proposals.
 
 - 2026-12-25 Felix authorized commits and push to share this work with a repository-only reviewer. Keep the showcase on felix/progression-plot. The four performances and their visual variations are client-side. Review media belongs in refs, with generated Rojo places kept in the ignored build directory.
+
+- 2026-12-25 M08. Para revisar la transición, se retiraron los tejados flotantes. En Clouds, el pancake conserva un borde de crema y forma el critter al final del descenso. Rooftops sigue vigente en el sorteo mientras Félix evalúa el nombre y la progresión.

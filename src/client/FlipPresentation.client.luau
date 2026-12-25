@@ -14,6 +14,14 @@ local stops: {[Model]: ()->()}={}
 local covered: {[BasePart]: {count: number, original: number}}={}
 local active: {[Model]: boolean} = {}
 local Morph=require(script.Parent:WaitForChild("CritterMorph"))
+local CLOUD_FLOOR=Flip.SKY[3].Floor
+local CLOUD_TUFTS={
+	{offset=Vector3.new(2.62,.05,-.32),size=Vector3.new(3.55,3.1,3.0)},
+	{offset=Vector3.new(4.43,.72,-.95),size=Vector3.new(3.6,3.5,3.42)},
+	{offset=Vector3.new(5.4,-.64,-.2),size=Vector3.new(2.92,2.28,3.0)},
+	{offset=Vector3.new(2.25,-.74,-.78),size=Vector3.new(1.9,1.68,1.85)},
+}
+local CREAM_ANGLES={.22,.58,.94,1.29,1.64,1.99,2.34,2.69,3.04}
 local function present(event: any)
 	local station, prize = event.Station, event.Reveal
 	local camera = workspace.CurrentCamera
@@ -69,6 +77,12 @@ local function present(event: any)
 	syrup.Material,syrup.Reflectance=Enum.Material.SmoothPlastic,.23
 	local morph: ((Vector3,Camera,number,number,boolean)->())?=nil
 	local revealed,flying=false,false
+	local canCoat=prize~=nil and not reduced and event.Height>=CLOUD_FLOOR
+	local cloudContact=if canCoat then .5-.5*math.sqrt(1-CLOUD_FLOOR/event.Height) else math.huge
+	local cloudParts: {Part}={}
+	local creamParts: {Part}={}
+	local cloudAxis=root.CFrame.RightVector*6.1-root.CFrame.LookVector*3.8
+	local brushRotation=CFrame.lookAt(cloudAxis,Vector3.zero).Rotation
 	local function clear()
 		if not active[model] then return end
 		active[model],stops[model]=nil,nil
@@ -121,13 +135,54 @@ local function present(event: any)
 			end
 			if prize and (revealed or (u>=.27 and not reduced)) then
 				-- Keep the hidden rig out of the pan pickup and launch pivots.
-				local draw=morph or Morph(prize,piece,cake,butter,syrup)
+				local draw=morph or Morph(prize,piece,cake,butter,syrup,canCoat)
 				morph=draw
 				draw(pos,camera,u,after,reduced)
 			else
 				local spins=math.clamp(math.ceil(event.Height/35),1,5)
 				local rotation=if u==0 or u==1 then held.Rotation else CFrame.Angles(if reduced then 0 else u*math.pi*2*spins,0,0)
 				model:PivotTo(CFrame.new(pos)*rotation*CFrame.Angles(0,0,math.pi/2))
+			end
+			if canCoat and flying then
+				-- Place the tuft at the point where the pancake crosses the Clouds floor.
+				local contact=from:Lerp(held.Position,cloudContact)+Vector3.yAxis*CLOUD_FLOOR
+				local sinceContact=(u-cloudContact)*duration
+				if sinceContact<=.52 and owner==player then
+					local brush=CFrame.new(contact)*brushRotation
+					local drift=math.max(0,sinceContact)
+					for i,tuft in CLOUD_TUFTS do
+						local puff=cloudParts[i]
+						if not puff then
+							puff=piece("CreamCloud",tuft.size,"fff3dd",brush,Enum.PartType.Ball)
+							puff.CastShadow=false
+							cloudParts[i]=puff
+						end
+						local offset=tuft.offset+Vector3.new(drift*(2+i*.36),-drift*1.1,0)
+						puff.CFrame=brush*CFrame.new(offset)
+						puff.Transparency=.06+.94*math.clamp((sinceContact-.16)/.36,0,1)
+					end
+				elseif #cloudParts>0 then
+					for _,puff in cloudParts do puff:Destroy() end
+					table.clear(cloudParts)
+				end
+				if sinceContact>=0 and cake.Transparency<1 then
+					local spread=math.clamp(sinceContact/.10,0,1)
+					for i,angle in CREAM_ANGLES do
+						local dab=creamParts[i]
+						if not dab then
+							dab=piece("CreamCoating",Vector3.new(.57,.57,.54),if i%3==0 then "ffe6bb" else "fff8e8",cake.CFrame,Enum.PartType.Ball)
+							dab.CastShadow=false
+							creamParts[i]=dab
+						end
+						-- These dabs follow the spinning disk even while its shape changes.
+						local rim=Vector3.new(cake.Size.X*.34,math.cos(angle)*cake.Size.Y*.465,math.sin(angle)*cake.Size.Z*.465)
+						dab.CFrame=cake.CFrame*CFrame.new(rim)
+						dab.Transparency=math.max(cake.Transparency,1-math.clamp(spread*2-(i-1)*.105,0,1))
+					end
+				elseif #creamParts>0 then
+					for _,dab in creamParts do dab:Destroy() end
+					table.clear(creamParts)
+				end
 			end
 			if t>=finish then break end
 			RunService.RenderStepped:Wait()

@@ -1,7 +1,11 @@
 --!strict
 -- Local parallax layers, positioned behind the flight path. No colliders or world triggers.
 local V,C,A=Vector3.new,CFrame.new,CFrame.Angles
+local Flip=require(game:GetService("ReplicatedStorage").Shared.FlipContract)
+
 return function(root: CFrame, peak: number)
+	-- Rooftops uses the actual Breakfast skyline. Only build props for Clouds and above.
+	if peak<Flip.SKY[3].Floor then return nil end
 	local scene=Instance.new("Model")
 	scene.Name="SkyScenery"
 	local view=CFrame.lookAt(root.Position,root.Position-root.RightVector*6.1+root.LookVector*3.8)
@@ -24,40 +28,11 @@ return function(root: CFrame, peak: number)
 				if j==0 then "fffdf1" else "ffeede",Enum.PartType.Ball)
 		end
 	end
-	local wood,clay,bread=Enum.Material.Wood,Enum.Material.Concrete,Enum.Material.Sand
+	local bread=Enum.Material.Sand
 	-- The grip sits about four studs to camera-right of the root.
 	local lane=view*C(4,1,0)
 	for _,side in {-1,1} do
-		local roof=lane*C(side*8,if side<0 then 16 else 21,-6)*A(0,-side*.32,0)
-		block(roof*C(0,-2,0),V(10,4,6),"e3a665",wood)
-		for j=-1,1 do
-			block(roof*C(j*4,-2,3),V(.42,4,.46),"743934",wood)
-		end
-		block(roof*C(0,-.5,3.3),V(11,.55,.58),"7d4231",wood)
-		for j=-1,1 do
-			block(roof*C(j*3,-1.35,3.5)*A(0,0,.73),V(.33,2.45,.38),"9c552a",wood)
-		end
-		local slope=roof*A(.46,0,0)
-		for row=0,3 do
-			for j=-3,3 do
-				local tile=slope*C(j*1.53,1.5+.09*row,3.36-2*row)
-				block(tile,V(1.49,.32,2.24),if (j+row)%3==0 then "ed7640" else "c54b35",clay)
-				part(tile*C(0,0,1.1),V(1.49,.32,.32),"f58a55",Enum.PartType.Cylinder).Material=clay
-			end
-		end
-		local stack=roof*C(-side*2.5,3,0)
-		block(stack,V(1.6,4,1.6),"9c4332",clay)
-		block(stack*C(0,2,0),V(2,.55,2),"ffd298",clay)
-		cream(stack*C(.4,3.8,0),.48)
-		local line=lane*C(side*5,18+side*1.7,1)*A(0,0,.32*side)
-		block(line,V(6,.06,.06),"693835",wood)
-		for j=-1,1 do
-			block(line*C(j*1.64,-.56,0)*A(0,0,.78),V(.89,.89,.09),
-				({"ff5163","ffda55","23bfba"})[j+2],Enum.Material.SmoothPlastic)
-		end
-		if peak<48 then continue end
-		cream(lane*C(side*6.25,55+side*1.5,1),.86)
-		local deck=lane*C(side*8,if side<0 then 61 else 66,-6)*A(.38,side*.34,side*.09)
+		local deck=lane*C(side*9.25,if side<0 then 62 else 68,-8)*A(.38,side*.34,side*.09)
 		block(deck,V(9,1.45,9),"a94917",bread)
 		block(deck*C(0,.53,0),V(9.1,.72,9.1),"e68a29",bread)
 		for j=-2,2 do
