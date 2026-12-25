@@ -1,6 +1,7 @@
 --!strict
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local faceTemplate = game:GetService("ServerStorage"):WaitForChild("PlotKit"):WaitForChild("CritterFace")
 local TowerContract = require(ReplicatedStorage:WaitForChild("Shared").TowerContract)
 
 local BASE_LAYER_HEIGHT = 1.0
@@ -73,6 +74,19 @@ local function updateLayers(tower: Tower, layers: { TowerContract.EquippedLayer 
 		part:SetAttribute("CritterId", layer.Id)
 		part:SetAttribute("Size", layer.Size)
 		part:SetAttribute("Skin", layer.Skin)
+		local face = faceTemplate:Clone()
+		for _, piece in face:GetChildren() do
+			if piece:IsA("BasePart") then
+				piece.Size *= scale
+				piece.CFrame = CFrame.new(part.Position) * tower.Anchor.CFrame.Rotation
+					* CFrame.new(piece.Position * scale) * piece.CFrame.Rotation
+				if piece.Name=="Frosting" then
+					piece.Color = Color3.fromHex(if layer.Id=="BerryBear" then "d571d2"
+						elseif layer.Id=="BaconDragon" then "eb6343" elseif layer.Id=="GoldenSyrupTitan" then "ffb90e" else "c16a25")
+				end
+			end
+		end
+		face.Parent = part
 		part.Parent = tower.Layers
 		top += LAYER_GAP + height
 	end

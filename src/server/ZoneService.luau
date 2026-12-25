@@ -9,6 +9,7 @@ local ZoneContract = require(shared.ZoneContract)
 local FlipContract = require(shared.FlipContract)
 local DataService = require(script.Parent.DataService)
 local ZoneMap = require(script.Parent.ZoneMap)
+local PlotRenderer = require(script.Parent.PlotRenderer)
 
 type ProfileView = { Data: { UnlockedZones: { [string]: boolean } } }
 
@@ -83,6 +84,7 @@ local function releasePlayer(player: Player)
 	local currentMap = map
 	if index and currentMap then
 		ownersByPlot[index] = nil
+		PlotRenderer.Clear(currentMap.Plots[index])
 		currentMap.Plots[index]:SetAttribute("OwnerUserId", nil)
 		for _, waitingPlayer in Players:GetPlayers() do
 			if waitingPlayer ~= player and not plotsByPlayer[waitingPlayer] then
@@ -227,6 +229,8 @@ function ZoneService.Init(): ()
 		for _, player in Players:GetPlayers() do
 			local unlocks = readUnlocks(player, nil)
 			publishIfChanged(player, remotes, unlocks)
+			local profile, plot = DataService.GetProfile(player), ZoneService.GetPlot(player)
+			if profile and plot then PlotRenderer.Sync(plot, player, profile.Data) end
 			local character, root = getAvatar(player)
 			if character and root then
 				local zone = ZoneContract.GetDistrictAt(root.Position)

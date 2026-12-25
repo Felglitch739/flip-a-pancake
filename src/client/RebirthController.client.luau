@@ -66,8 +66,8 @@ local bodyLayout = Instance.new("UIListLayout")
 bodyLayout.FillDirection, bodyLayout.SortOrder, bodyLayout.Padding = Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder, UDim.new(0, 6)
 bodyLayout.Parent = body
 
-local titleLabel = makeLabel("TitleLabel", 1, 20, 14, true, Color3.fromRGB(255, 240, 255), "Rebirth 0/2", body)
-local costLabel = makeLabel("CostLabel", 2, 18, 12, true, Color3.fromRGB(255, 218, 120), "Next: Brunch | Cost: 25,000 Syrup", body)
+local titleLabel = makeLabel("TitleLabel", 1, 20, 14, true, Color3.fromRGB(255, 240, 255), "Rebirth", body)
+local costLabel = makeLabel("CostLabel", 2, 0, 12, true, Color3.fromRGB(255, 218, 120), "Next: Brunch | Cost: 25,000 Syrup", body)
 local statusLabel = makeLabel("StatusLabel", 3, 18, 11, false, Color3.fromRGB(215, 200, 235), "Syncing...", body)
 makeLabel("ResetLabel", 4, 0, 11, false, Color3.fromRGB(255, 165, 165), "RESETS:\n- " .. table.concat(RebirthContract.RESET_SUMMARY, "\n- "), body)
 makeLabel("KeepLabel", 5, 0, 11, false, Color3.fromRGB(165, 245, 185), "KEEPS:\n- " .. table.concat(RebirthContract.KEEP_SUMMARY, "\n- "), body)
@@ -118,15 +118,16 @@ end
 
 local function renderState(state: RebirthContract.RebirthStatePayload)
 	pendingRebirth = false
-	titleLabel.Text = string.format("Rebirth %d/%d | Syrup: %d", state.Rebirth, state.MaxRebirth, math.floor(state.Syrup))
-	if state.NextTier and state.NextCost and state.NextUnlockZone then
-		local tag = if state.NextIsPlaceholder then " [TODO]" else ""
-		costLabel.Text = string.format("Next: %s%s | Cost: %d Syrup", state.NextUnlockZone, tag, state.NextCost)
+	titleLabel.Text = string.format("Rebirth %d   •   %.0f Syrup", state.Rebirth, math.floor(state.Syrup))
+	if state.NextTier and state.NextCost then
+		local bonus = RebirthContract.IncomeFactor(state.NextTier)
+		costLabel.Text = string.format("%.0f Syrup   •   %s   •   ×%.3f income", state.NextCost, state.NextUnlockZone or "Next", bonus)
+		confirmBtn.Interactable = state.CanRebirth
 		confirmBtn.Text = if state.CanRebirth then "Confirm" else "Need Syrup"
 		confirmBtn.BackgroundColor3 = if state.CanRebirth then Color3.fromRGB(72, 186, 102) else Color3.fromRGB(110, 74, 128)
 	else
-		costLabel.Text = "Max Rebirth Reached"
-		confirmBtn.Text = "MAX"
+		costLabel.Text = "Loading…"
+		confirmBtn.Text = "Wait"
 		confirmBtn.BackgroundColor3 = Color3.fromRGB(90, 84, 102)
 	end
 	if state.Accepted == true and state.Action == "Rebirth" then
@@ -139,6 +140,9 @@ local function renderState(state: RebirthContract.RebirthStatePayload)
 	end
 end
 
+table.insert(connections, ReplicatedStorage.Remotes.TowerState.OnClientEvent:Connect(function()
+	if isOpen and not pendingRebirth then remotes.RebirthIntent:FireServer({Action = "Sync"}) end
+end))
 local function cleanup()
 	if cleaned then return end
 	cleaned = true
@@ -150,7 +154,7 @@ end
 table.insert(connections, toggleBtn.Activated:Connect(function() setModalOpen(not isOpen) end))
 table.insert(connections, cancelBtn.Activated:Connect(function() setModalOpen(false) end))
 table.insert(connections, confirmBtn.Activated:Connect(function()
-	if pendingRebirth then return end
+	if pendingRebirth or not isOpen or confirmBtn.Text ~= "Confirm" then return end
 	pendingRebirth = true
 	statusLabel.Text = "Confirming Rebirth..."
 	remotes.RebirthIntent:FireServer({ Action = "Rebirth" })

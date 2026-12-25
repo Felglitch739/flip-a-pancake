@@ -2,6 +2,10 @@
   "name": "Flip a Pancake",
   "tree": {
     "$className": "DataModel",
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "PlotKit": { "$path": "refs/PlotKit.rbxmx" }
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "Server": {

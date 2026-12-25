@@ -7,12 +7,13 @@ local ZoneContract = require(ReplicatedStorage:WaitForChild("Shared").ZoneContra
 export type Map = { Model: Model, Plots: { Model } }
 
 local ZoneMap = {}
+local World = require(script.Parent.WorldArt)
 
 local CREAM = Color3.fromRGB(255, 230, 182)
 local BROWN = Color3.fromRGB(111, 68, 48)
-local ROAD = Color3.fromRGB(237, 210, 159)
-local GREEN = Color3.fromRGB(141, 197, 115)
-local PLOT = Color3.fromRGB(244, 199, 133)
+local ROAD = Color3.fromRGB(255, 221, 163)
+local GREEN = Color3.fromRGB(140, 212, 83)
+local PLOT = Color3.fromRGB(138, 202, 85)
 local GRIDDLE = Color3.fromRGB(76, 62, 59)
 local PAD = Color3.fromRGB(246, 119, 89)
 
@@ -47,14 +48,17 @@ end
 local function label(part: BasePart, caption: string, distance: number, height: number): TextLabel
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Sign"
-	gui.Size = UDim2.fromOffset(156, 32)
+	gui.Size = UDim2.fromOffset(130, 28)
 	gui.StudsOffsetWorldSpace = Vector3.yAxis * height
 	gui.MaxDistance = distance
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundColor3 = BROWN
 	text.TextColor3 = CREAM
-	text.Font = Enum.Font.GothamBold
+	text.Font = Enum.Font.FredokaOne
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0,12)
+	corner.Parent = text
 	text.TextScaled = true
 	text.Text = caption
 	text.Parent = gui
@@ -86,7 +90,7 @@ function ZoneMap.Build(): Map
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Duration = 0
-	spawn.Color = Color3.fromRGB(255, 249, 222)
+	spawn.Transparency = 1
 	spawn.Parent = model
 
 	path(model, "NorthPath", Vector3.new(0, 0, -15), Vector3.new(0, 0, -106), 10)
@@ -100,7 +104,7 @@ function ZoneMap.Build(): Map
 		path(model, item.Name .. "Path", center.Unit * 15, center, 9)
 		local platform = slab(model, item.Name .. "Platform", center, 24, 18, item.Color)
 		anchor(model, item.Name .. "Anchor", item.Frame)
-		label(platform, if item.Name == "MiniObby" then "Mini Obby" else item.Name, 70, 3)
+		label(platform, if item.Name == "MiniObby" then "Mini Obby" else item.Name, 32, 3)
 	end
 
 	local plots: { Model } = {}
@@ -116,11 +120,11 @@ function ZoneMap.Build(): Map
 		slab(plot, "TowerBase", towerFrame.Position + Vector3.yAxis * 0.1, 8, 8, CREAM)
 		anchor(plot, "TowerAnchor", towerFrame)
 		local trainingFrame = frame * ZoneContract.PLOT_TRAINING_OFFSET
-		block(plot, "TrainingMat", Vector3.new(5, 0.2, 5), trainingFrame + Vector3.yAxis * 0.1, Color3.fromRGB(151, 185, 224))
+		block(plot, "TrainingMat", Vector3.new(5, 0.2, 5), trainingFrame + Vector3.yAxis * 0.1, Color3.fromRGB(132, 234, 186))
 		anchor(plot, "TrainingAnchor", trainingFrame)
 		griddle(plot, "HomeGriddle", frame * ZoneContract.PLOT_GRIDDLE_OFFSET)
 		local post = block(plot, "PlotSign", Vector3.new(1, 4, 1), frame * CFrame.new(9, 2, -10), BROWN)
-		label(post, "Plot " .. index, 40, 3)
+		label(post, "Plot " .. index, 22, 3)
 		plot.Parent = model
 		plots[index] = plot
 	end
@@ -155,6 +159,7 @@ function ZoneMap.Build(): Map
 		label(pad, caption, 32, 2.5)
 	end
 
+	World.Build(model)
 	model.Parent = workspace
 	return { Model = model, Plots = plots }
 end

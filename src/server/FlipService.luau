@@ -11,7 +11,7 @@ local FlipContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local P = require(ReplicatedStorage.Shared.ProgressionContract)
 local FlipService = {}
 
-local lastFlipAt: { [Player]: number } = {}
+local readyAt: { [Player]: number } = {}
 local perfectStreaks: { [Player]: number } = {}
 local connections: { RBXScriptConnection } = {}
 local initialized = false
@@ -51,8 +51,7 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 	if not profile then return reject("NoProfile") end
 
 	local now = os.clock()
-	local prev = lastFlipAt[player]
-	if prev and (now - prev) < FlipContract.FLIP_COOLDOWN_SECONDS then return reject("Cooldown") end
+	if now < (readyAt[player] or 0) then return reject("Cooldown") end
 
 	local griddle, publicZone, station = ZoneService.GetGriddleContext(player)
 	if not griddle then return reject("TooFarFromGriddle") end
@@ -71,16 +70,25 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 		return reject("InsufficientForce")
 	end
 
-	lastFlipAt[player] = now
+	local latency = math.clamp(player:GetNetworkPing(), 0, FlipContract.MAX_LATENCY)
+	local expected = FlipContract.TimingAt(workspace:GetServerTimeNow() - latency)
+	if math.abs(timing - expected) > FlipContract.JITTER_ALLOWANCE * FlipContract.BAR_SWEEP_SPEED then
+		return reject("TimingMismatch")
+	end
 	local quality: FlipContract.FlipQuality = FlipContract.EvaluateTiming(timing, force)
 	local streak = if quality == "Perfect" then (perfectStreaks[player] or 0) + 1 else 0
 	perfectStreaks[player] = streak
 
+	local height,band,flightTime=FlipContract.Flight(force,quality,zone,griddle=="Home")
+	local cooldown=math.max(FlipContract.FLIP_COOLDOWN_SECONDS,FlipContract.PICKUP_TIME+flightTime+FlipContract.REVEAL_TIME)
+	readyAt[player]=now+cooldown
 	local critterResult: FlipContract.CritterResult? = nil
 	if quality ~= "Burnt" then
 		local speciesMult, sizeMult, skinMult = P.Multipliers(gear, profile.Data.Upgrades, griddle == "Home", quality == "Perfect")
 		-- TODO: apply server-side Pity once thresholds exist in DECISIONS.md
-		local species = rollWeighted(FlipContract.CRITTER_POOL, speciesMult)
+		local eligible: {FlipContract.WeightedEntry}={}
+		for i=1,band do table.insert(eligible,FlipContract.CRITTER_POOL[i]) end
+		local species = rollWeighted(eligible, speciesMult)
 		local size = rollWeighted(FlipContract.SIZE_TIERS, sizeMult)
 		local skin = rollWeighted(FlipContract.SKIN_TIERS, skinMult)
 		local uid = HttpService:GenerateGUID(false)
@@ -96,7 +104,8 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 		Station = station,
 		Pan = pan.Id,
 		Critter = critterResult,
-		Cooldown = FlipContract.FLIP_COOLDOWN_SECONDS,
+		Cooldown = cooldown,
+		Height=height, Band=band, FlightTime=flightTime,
 		PerfectStreak = streak,
 	}
 end
@@ -114,12 +123,13 @@ function FlipService.Init(): ()
 			remotes.FlipPresentation:FireAllClients({
 				UserId = player.UserId, Station = result.Station, Pan = result.Pan,
 				Quality = result.Quality, Streak = result.PerfectStreak,
+				Height=result.Height, Band=result.Band, FlightTime=result.FlightTime, Zone=result.Zone,
 				Reveal = if c then {Id = c.Id, Rarity = c.Rarity, Size = c.Size, Skin = c.Skin} else nil,
 			})
 		end
 	end))
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
-		lastFlipAt[player] = nil
+		readyAt[player] = nil
 		perfectStreaks[player] = nil
 	end))
 end
@@ -127,7 +137,7 @@ end
 function FlipService.Destroy(): ()
 	for _, conn in connections do conn:Disconnect() end
 	table.clear(connections)
-	table.clear(lastFlipAt)
+	table.clear(readyAt)
 	table.clear(perfectStreaks)
 	initialized = false
 end

@@ -1,10 +1,13 @@
 --!strict
 
 local Players = game:GetService("Players")
+local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ShopContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopContract") :: any)
 
+local P = require(ReplicatedStorage.Shared.ProgressionContract)
+local Flip = require(ReplicatedStorage.Shared.FlipContract)
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
 local remotes = ShopContract.GetRemotes()
@@ -47,7 +50,7 @@ toggleButton.Name, toggleButton.AnchorPoint = "ShopToggleButton", Vector2.new(1,
 toggleButton.Position, toggleButton.Size = UDim2.new(1, -12, 0, 12), UDim2.fromOffset(104, 46)
 toggleButton.BackgroundColor3, toggleButton.BorderSizePixel = Color3.fromRGB(245, 158, 42), 0
 toggleButton.Font, toggleButton.TextSize, toggleButton.TextColor3 = Enum.Font.GothamBold, 13, Color3.fromRGB(34, 20, 10)
-toggleButton.Text = "Shop / Train"
+toggleButton.Text = "Gear"
 local toggleConstraint = Instance.new("UISizeConstraint")
 toggleConstraint.MinSize = Vector2.new(100, 44)
 toggleConstraint.Parent = toggleButton
@@ -81,48 +84,102 @@ local listLayout = Instance.new("UIListLayout")
 listLayout.FillDirection, listLayout.SortOrder, listLayout.Padding = Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder, UDim.new(0, 6)
 listLayout.Parent = list
 
+local plateBtn = makeActionButton("GriddleButton", 2, Color3.fromRGB(132, 64, 51), Color3.fromRGB(255, 246, 224), "Griddle", list)
 local panBtn = makeActionButton("PanButton", 1, Color3.fromRGB(92, 66, 44), Color3.fromRGB(255, 246, 224), "Pan Lv.1", list)
-local batterBtn = makeActionButton("BatterButton", 2, Color3.fromRGB(92, 66, 44), Color3.fromRGB(255, 246, 224), "Batter Lv.1", list)
-local slotsBtn = makeActionButton("SlotsButton", 3, Color3.fromRGB(92, 66, 44), Color3.fromRGB(255, 246, 224), "Slots 3/8", list)
+local batterBtn = makeActionButton("BatterButton", 3, Color3.fromRGB(92, 66, 44), Color3.fromRGB(255, 246, 224), "Batter Lv.1", list)
+local slotsBtn = makeActionButton("SlotsButton", 5, Color3.fromRGB(92, 66, 44), Color3.fromRGB(255, 246, 224), "Slots 3/8", list)
 local trainingBtn = makeActionButton("TrainingButton", 4, Color3.fromRGB(92, 66, 44), Color3.fromRGB(255, 246, 224), "Training Lv.1", list)
-local trainForceBtn = makeActionButton("TrainForceButton", 5, Color3.fromRGB(72, 182, 96), Color3.fromRGB(16, 36, 18), "Train Force (+1)", list)
+local trainForceBtn = makeActionButton("TrainForceButton", 0, Color3.fromRGB(72, 182, 96), Color3.fromRGB(16, 36, 18), "Train Force (+1)", list)
 
 list.Parent = panel
 toggleButton.Parent = screenGui
 panel.Parent = screenGui
 screenGui.Parent = playerGui
 
-local latestUpgrades: ShopContract.UpgradesSnapshot = { Pan = 1, Batter = 1, Slots = 3, Training = 1 }
+local latestUpgrades: ShopContract.UpgradesSnapshot = {Pan = 0, Griddle = 0, Batter = 0, Slots = 3, Training = 0}
 local latestSyrup, latestForce = 0, 0
 local connections: { RBXScriptConnection } = {}
 local cleaned = false
 
 local function refreshStats()
-	statsLabel.Text = string.format("Syrup: %d | Force: %d", math.floor(latestSyrup), math.floor(latestForce))
+	statsLabel.Text = string.format("%.0f Syrup   •   %.3f Force", math.floor(latestSyrup), latestForce)
 end
 
-local function updateUpgradeButton(btn: TextButton, label: string, tier: number, maxTier: number, price: number?, extra: string?)
-	if tier >= maxTier then
-		btn.Text = string.format("%s %d/%d (MAX)", label, tier, maxTier)
-	else
-		local priceText = if price then tostring(price) .. " Syrup" else "N/A"
-		local suffix = if extra and extra ~= "" then " | " .. extra else ""
-		btn.Text = string.format("%s %d->%d | %s%s", label, tier, tier + 1, priceText, suffix)
+local rows: {[string]: TextButton} = {}
+for index, category in {"Pan", "Griddle"} do
+	for i, item in P.Catalog[category] do
+		local row = makeActionButton(item.Id, 6 + index * 4 + i, Color3.fromHex("573c32"), Color3.fromHex("fff0c7"), item.Id, list)
+		rows[item.Id] = row
+		table.insert(connections, row.Activated:Connect(function()
+			remotes.ShopBuyIntent:FireServer({Action = "Equip", Category = category, Model = item.Id})
+		end))
 	end
 end
-
+local odds = makeLabel("Weights", 30, 0, 12, Color3.fromHex("fff0c7"), "", list)
+odds.TextWrapped, odds.TextTruncate, odds.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
+local function sizeOdds()
+	local width = math.max(150, list.AbsoluteSize.X - 20)
+	local bounds = TextService:GetTextSize(odds.Text, odds.TextSize, odds.Font, Vector2.new(width,10000))
+	odds.Size = UDim2.new(1,-12,0,bounds.Y+14)
+end
+table.insert(connections,list:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeOdds))
+local function describe(pool: {Flip.WeightedEntry}, mult: number): string
+	local total, entries = 0, {}
+	for i, item in pool do total += item.Weight * (if i == 1 then 1 else mult) end
+	for i, item in pool do
+		local weight = item.Weight * (if i == 1 then 1 else mult)
+		table.insert(entries, string.format("%s %.2f%%", item.Id, 100 * weight / total))
+	end
+	return table.concat(entries, "  ")
+end
 local function updateShopUI(state: ShopContract.ShopStatePayload)
+	if state.Reason == "NoProfile" then return end
 	latestSyrup, latestForce, latestUpgrades = state.Syrup, state.Force, state.Upgrades
 	refreshStats()
-	local panExtra = if state.NextPanRequiredForce then string.format("Req %d Force", state.NextPanRequiredForce) else nil
-	updateUpgradeButton(panBtn, "Pan", state.Upgrades.Pan, ShopContract.MAX_PAN_TIER, state.NextPrices.Pan, panExtra)
-	updateUpgradeButton(batterBtn, "Batter", state.Upgrades.Batter, ShopContract.MAX_BATTER_TIER, state.NextPrices.Batter, nil)
-	updateUpgradeButton(slotsBtn, "Slots", state.Upgrades.Slots, ShopContract.MAX_SLOTS, state.NextPrices.Slots, nil)
-	local station = ShopContract.TRAINING_STATION_NAMES[state.Upgrades.Training] or "Station"
-	updateUpgradeButton(trainingBtn, "Train (" .. station .. ")", state.Upgrades.Training, ShopContract.MAX_TRAINING_TIER, state.NextPrices.Training, nil)
-	trainForceBtn.Text = string.format("Train Force (+%d)", ShopContract.GetForceGain(state.Upgrades.Training))
+	local gear = state.Gear
+	local function upgrade(btn: TextButton, category: ShopContract.UpgradeCategory, label: string)
+		local level = (latestUpgrades :: any)[category]
+		local cost = state.NextPrices[category]
+		local limit = if category == "Slots" then ShopContract.MAX_SLOTS else P.MaxLevel
+		local effect = if category == "Slots" then "" else string.format("   ×%.3f", P.Factor(level))
+		local action = if cost then "+1 for " .. cost .. " Syrup" elseif level >= limit then "MASTERED" else "Rebirth to unlock"
+		btn.Text = string.format("%s   %d/%d%s\n%s", label, level, limit, effect, action)
+		btn.Interactable = cost ~= nil
+	end
+	upgrade(panBtn, "Pan", "Pan · Size")
+	upgrade(plateBtn, "Griddle", "Griddle · Rarity")
+	upgrade(batterBtn, "Batter", "Batter · Mutation")
+	upgrade(trainingBtn, "Training", "Gym · Force")
+	upgrade(slotsBtn, "Slots", "Tower slots")
+	trainForceBtn.Text = string.format("Train at home   +%.3f Force", ShopContract.GetForceGain(latestUpgrades.Training))
+	for category, items in P.Catalog do
+		for _, item in items do
+			local on = item.Id == gear.ActivePan or item.Id == gear.ActiveGriddle
+			local owned = (gear :: any)[category][item.Id]
+			local req = if category == "Pan" then Flip.GetRequiredForceForPan(item.Tier) else 0
+			local tag = if not owned then "Unlock +" .. item.Level elseif on then "Equipped" elseif req > latestForce then "Need " .. req .. " Force" else "Equip"
+			local row = rows[item.Id]
+			row.Text = string.format("%s  /  %s   ×%.3f\n%s", category, item.Id, item.Base, tag)
+			row.Interactable = owned == true and not on and req <= latestForce
+			row.BackgroundColor3 = Color3.fromHex(if on then "187663" elseif owned then "965031" else "59473d")
+		end
+	end
+	local lines = {"Flip chances per successful roll · trial"}
+	for _, home in {true, false} do
+		for _, perfect in {false, true} do
+			local a,b,c = P.Multipliers(gear, latestUpgrades, home, perfect)
+			table.insert(lines, (if home then "HOME" else "PUBLIC") .. (if perfect then "   PERFECT" else "   GOOD"))
+			table.insert(lines, describe(Flip.CRITTER_POOL, a))
+			table.insert(lines, describe(Flip.SIZE_TIERS, b))
+			table.insert(lines, describe(Flip.SKIN_TIERS, c))
+		end
+	end
+	odds.Text = table.concat(lines, "\n\n")
+	sizeOdds()
 	if state.Accepted == true and state.Category and state.NewTier then
 		statusLabel.Text = string.format("Bought %s -> %d (-%s)", state.Category, state.NewTier, tostring(state.PricePaid or 0))
+	elseif state.Accepted and state.Category then
+		statusLabel.Text = gear.ActivePan .. "  +  " .. gear.ActiveGriddle
 	elseif state.Accepted == false and state.Reason then
 		statusLabel.Text = "Rejected: " .. state.Reason
 	end
@@ -132,9 +189,9 @@ local function updateTrainUI(state: ShopContract.TrainForceStatePayload)
 	latestForce = state.Force
 	latestUpgrades.Training = state.TrainingTier
 	refreshStats()
-	trainForceBtn.Text = string.format("Train Force (+%d)", ShopContract.GetForceGain(state.TrainingTier))
 	if state.Accepted == true and state.Gain and state.Gain > 0 then
-		statusLabel.Text = string.format("Force +%d (total %d)", state.Gain, math.floor(state.Force))
+		statusLabel.Text = string.format("Force +%.3f", state.Gain)
+		remotes.ShopBuyIntent:FireServer({Action = "Sync"})
 	elseif state.Accepted == false and state.Reason then
 		statusLabel.Text = if state.Reason == "TooFarFromTraining" then "Train at your plot's station" else "Train: " .. state.Reason
 	end
@@ -152,7 +209,11 @@ local function cleanup()
 	if screenGui.Parent then screenGui:Destroy() end
 end
 
-table.insert(connections, toggleButton.Activated:Connect(function() panel.Visible = not panel.Visible end))
+table.insert(connections, toggleButton.Activated:Connect(function() panel.Visible = not panel.Visible
+	toggleButton.Text = if panel.Visible then "Close" else "Gear"
+	if panel.Visible then remotes.ShopBuyIntent:FireServer({Action = "Sync"}) end
+end))
+table.insert(connections, plateBtn.Activated:Connect(function() buyCategory("Griddle") end))
 table.insert(connections, panBtn.Activated:Connect(function() buyCategory("Pan") end))
 table.insert(connections, batterBtn.Activated:Connect(function() buyCategory("Batter") end))
 table.insert(connections, slotsBtn.Activated:Connect(function() buyCategory("Slots") end))
@@ -160,6 +221,12 @@ table.insert(connections, trainingBtn.Activated:Connect(function() buyCategory("
 table.insert(connections, trainForceBtn.Activated:Connect(function() remotes.TrainForceIntent:FireServer({ Action = "Train" }) end))
 table.insert(connections, remotes.ShopState.OnClientEvent:Connect(updateShopUI))
 table.insert(connections, remotes.TrainForceState.OnClientEvent:Connect(updateTrainUI))
+table.insert(connections, ReplicatedStorage.Remotes.RebirthState.OnClientEvent:Connect(function(state)
+	if state.Accepted then remotes.ShopBuyIntent:FireServer({Action = "Sync"}) end
+end))
+table.insert(connections, ReplicatedStorage.Remotes.TowerState.OnClientEvent:Connect(function(state)
+	if state.Accepted ~= false then latestSyrup = state.Syrup; refreshStats() end
+end))
 table.insert(connections, script.Destroying:Connect(cleanup))
 table.insert(connections, localPlayer.AncestryChanged:Connect(function(_, parent) if parent == nil then cleanup() end end))
 

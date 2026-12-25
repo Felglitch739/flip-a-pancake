@@ -1,0 +1,139 @@
+--!strict
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
+local Flip=require(RS:WaitForChild("Shared"):WaitForChild("FlipContract"))
+local remotes=Flip.GetRemotes()
+local Effects=require(script.Parent:WaitForChild("FlipEffects"))
+local cleanupAmbience=require(script.Parent:WaitForChild("MarketAmbience"))(workspace:WaitForChild("M06Blockout"))
+local Players=game:GetService("Players")
+local player=Players.LocalPlayer
+local PanMotion=require(script.Parent:WaitForChild("PanMotion"))
+local SkyCamera=require(script.Parent:WaitForChild("SkyCamera"))
+local stops: {[Model]: ()->()}={}
+local covered: {[BasePart]: number}={}
+local active: {[Model]: boolean} = {}
+local Morph=require(script.Parent:WaitForChild("CritterMorph"))
+local function present(event: any)
+	local station, prize = event.Station, event.Reveal
+	local camera = workspace.CurrentCamera
+	if not station or not station.Parent or not camera or (camera.CFrame.Position-station.Position).Magnitude>95 then return end
+	local owner=Players:GetPlayerByUserId(event.UserId)
+	local ch=if owner then owner.Character else nil
+	local root=if ch then ch:FindFirstChild("HumanoidRootPart") else nil
+	if not ch or not root or not root:IsA("BasePart") then return end
+	local model = Instance.new("Model")
+	model.Name = "FlipArc"
+	model:SetAttribute("Owner",event.UserId)
+	model:SetAttribute("Pan",event.Pan)
+	model:SetAttribute("Quality",event.Quality)
+	local function piece(name: string, size: Vector3, colour: string, cf: CFrame, shape: Enum.PartType): Part
+		local p = Instance.new("Part")
+		p.Name,p.Size,p.CFrame,p.Color,p.Shape = name,size,cf,Color3.fromHex(colour),shape
+		p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery = true,false,false,false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Parent = model
+		return p
+	end
+	local base = station.CFrame * CFrame.new(if station.Name=="HomeGriddle" then .35 else -.35,1.15,0)
+	local cake = piece("Pancake",Vector3.new(.28,2.1,2.1),if prize then "ffbe51" else "562b22",base*CFrame.Angles(0,0,math.pi/2),Enum.PartType.Cylinder)
+	model.PrimaryPart = cake
+	local art = station:FindFirstChild("Kitchen") or station.Parent:FindFirstChild("Kitchen")
+	local rig=PanMotion(ch,event.Pan,base,workspace)
+	local hidden: {BasePart} = {}
+	if art then
+		for _, part in art:GetDescendants() do
+			if part:IsA("BasePart") and (part.Parent.Name=="Pancake" or part.Parent.Name:match("^Batter") or (rig and (part.Parent.Name=="Skillet" or part.Parent.Name=="Cobre" or part.Parent.Name=="Glaciar" or part.Name=="Ice"))) then
+				covered[part]=(covered[part] or 0)+1
+				part.LocalTransparencyModifier=1
+				table.insert(hidden,part)
+			end
+		end
+	end
+	active[model]=true
+	model.Parent=workspace
+	local start = os.clock()
+	local reduced = GuiService.ReducedMotionEnabled
+	local director=if owner==player then SkyCamera(camera,root,event) else nil
+	local duration=event.FlightTime
+	local launch=Flip.PICKUP_TIME
+	local landing=launch+duration
+	local finish=landing+Flip.REVEAL_TIME
+	local from=base.Position
+	local trail: Trail?=nil
+	local butter=piece("Pat",Vector3.new(.5,.18,.47),"fff49a",cake.CFrame*CFrame.new(.22,0,0),Enum.PartType.Block)
+	local syrup=piece("Syrup",Vector3.new(.055,1.85,1.85),"ae4c0e",cake.CFrame*CFrame.new(.15,0,0),Enum.PartType.Cylinder)
+	cake.Material=Enum.Material.Sand
+	syrup.Material,syrup.Reflectance=Enum.Material.SmoothPlastic,.23
+	local morph=if prize then Morph(prize,piece,cake,butter,syrup) else nil
+	local revealed,flying=false,false
+	local function clear()
+		if not active[model] then return end
+		active[model],stops[model]=nil,nil
+		if director then director.clear() end
+		if rig then rig.clear() end
+		for _,part in hidden do
+			covered[part]=(covered[part] or 1)-1
+			if covered[part]==0 then
+				covered[part]=nil
+				if part.Parent then part.LocalTransparencyModifier=0 end
+			end
+		end
+		model:Destroy()
+	end
+	stops[model]=clear
+	local function animate()
+		while active[model] and station.Parent and root.Parent and owner and owner.Character==ch and (station.Position-root.Position).Magnitude<16 do
+			local t=os.clock()-start
+			local after=t-landing
+			local held=if rig then rig.pose(t,finish) else base
+			if not flying then
+				from=held.Position
+				if t>=launch then
+					flying=true
+					trail=Effects.launch(cake,event,reduced)
+				end
+			end
+			local u=math.clamp((t-launch)/duration,0,1)
+			if trail and u>.5 then trail.Enabled=false end
+			local h=event.Height*4*u*(1-u)
+			local visualHeight=if reduced then math.min(3,event.Height)*4*u*(1-u) else h
+			local pos=from:Lerp(held.Position,u)+Vector3.yAxis*visualHeight
+			if prize and (not reduced or after>=0) then
+				pos+=Vector3.yAxis*1.32*math.clamp((u-.84)/.16,0,1)
+			end
+			if director then director.frame(t,u,pos,h,after) end
+			if not prize and after>=0 and not revealed then
+				revealed=true
+				Effects.burst(event,pos,reduced)
+			end
+			if prize and after>=0 and not revealed then
+				revealed=true
+				cake.Transparency,butter.Transparency,syrup.Transparency=1,1,1
+				if trail then trail.Enabled=false end
+				Effects.burst(event,pos,reduced)
+				model:SetAttribute("Reveal",prize.Id)
+				model:SetAttribute("Rarity",prize.Rarity)
+				model:SetAttribute("Skin",prize.Skin)
+			end
+			if morph and (u>=.27 or revealed) and (not reduced or revealed) then
+				morph(pos,camera,u,after,reduced)
+			else
+				local spins=math.clamp(math.ceil(event.Height/35),1,5)
+				local rotation=if u==0 or u==1 then held.Rotation else CFrame.Angles(if reduced then 0 else u*math.pi*2*spins,0,0)
+				model:PivotTo(CFrame.new(pos)*rotation*CFrame.Angles(0,0,math.pi/2))
+			end
+			if t>=finish then break end
+			RunService.RenderStepped:Wait()
+		end
+	end
+	local ok,err=pcall(animate)
+	clear()
+	if not ok then warn("Flip presentation: ",err) end
+end
+local connection = remotes.FlipPresentation.OnClientEvent:Connect(present)
+script.Destroying:Once(function()
+	connection:Disconnect()
+	for _,stop in stops do stop() end
+	cleanupAmbience()
+end)

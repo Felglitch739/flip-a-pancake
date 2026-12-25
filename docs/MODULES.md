@@ -42,15 +42,15 @@ Runtime 400x400 layout in MAP_SPEC.md: plaza, eight fixed home plots, three dist
 Verified: Rojo build and live-sync, Studio playtest, layout dimensions, locked/allowed travel, invalid/spoofed payloads, pad distance and cooldown, plot assignment/release, and iPhone 7 landscape (200x48 travel button, no overlap with existing controls, tap reached home). ProfileStore used Studio fallback without persistent saves.
 Physical integration (2026-12-24; verified in Studio with two clients): server resolves griddle context from proximity and plot ownership; both clients see the replicated towers on their assigned plots; zone puddles spawn at markers and grant once on eligible contact; training requires the assigned plot's station. Gym and Mini Obby remain layout references. Existing prices, rates and timing parameters carry through to the later balance pass.
 ## M07 Leaderboard + HUD (Syrup counter, per-sec, rebirth progress)
-Status: TODO
+Status: DOING. Local HUD, touch controls, travel and separate collection panels. Leaderboard and applicable odds presentation pending.
 Add My Plot, separate critter and companion pet inventory/equipment, stat display and applicable odds UI. Pity meter is hidden.
 ## M08 Juice pass: flip feedback (see skills/roblox-juice.md)
-Status: TODO
+Status: DOING. Sky flip prototype with procedural hand grip, flight, height meter and reveal. R15 verified locally.
 ## M09 Critter models batch (Blender, see skills/roblox-modeling.md)
 Status: TODO
 Critter tower assets and distinct following companion pet models/visuals.
 ## M10 VFX/SFX pass (see skills/roblox-vfx-sfx.md)
-Status: TODO
+Status: DOING. Local launch, streak of light, particle reveals, smoke, ambient steam and spatial audio. Published-device and multiplayer mix pending.
 ## M11 Monetization: passes + products, ProcessReceipt server-side,
        idempotent grants, odds UI for paid luck
 Status: TODO
@@ -60,4 +60,10 @@ Status: TODO
 Scope follow-up: Mini Obby server checkpoint/cooldown/reward validation and one-time group membership reward. Split into dedicated sub-sessions; physical obby in M06.
 
 ## Progression after M06 · 2026-12-25
-Status: DOING on felix/progression-plot from 5d746f1. M01 migration and gear, M04 shop/train, M02 weights, M05 repeatable Rebirth and M03 earnings built and synchronized. Next: M07 side HUD and collections, M06 plot visuals, M08 presentation hook, Studio QA. No release.
+Status: DOING on felix/progression-plot from 5d746f1. M01 migration and gear, M04 shop/train, M02 weights, M05 repeatable Rebirth and M03 earnings built and synchronized. Local M06 plaza, west orchard and elevated lookout, Breakfast stalls and plot details integrated. No release.
+
+### Shared sky prototype · 2026-12-25
+Verified Rojo build and Studio with one R15 player and transient data. The navigation mesh found all nine sampled paths without jumps. Tested the four menu toggles and flip input in the iPhone 7 landscape simulator, checked portrait layout. Compared two Perfect launches in Breakfast (0 Force to 19 studs and 27 Force to 154). Checked 117 flight cases and band boundaries, invalid payloads, cooldown, cleanup and camera restoration. The build folder contains SkyFlip.rbxlx, SkyFlip-Comparacion.mp4 and Sunrise/Sky screenshots. Pending play together, R6 and hardware tests, economy review and human diff review.
+
+### M08 · SkyMorph · 2026-12-25
+Status DOING. Local Rooftops / Clouds sample with procedural flight morphs for all four rewards. Studio recordings in build/SkyMorph-PC.mp4 and SkyMorph-Movil.mp4, stills in SkyMorph-Comparacion.jpg. Same Breakfast camera, game HUD hidden. Server preview events used real Flight calculations and fixed Normal BerryBear (24) and Large Diamond BaconDragon (69), without granting items. Both returned to Custom FOV 70 and cleared props. Rejected injected Height. ProfileStore offline warning only. Other variants, hardware and multiplayer pending. Final M09 meshes and rollout to other scenery pending review.

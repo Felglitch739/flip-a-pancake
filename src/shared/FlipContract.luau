@@ -13,6 +13,9 @@ export type FlipResultPayload = {
 	Accepted: boolean,
 	Reason: string?,
 	Quality: FlipQuality?,
+	Height: number?,
+	Band: number?,
+	FlightTime: number?,
 	Zone: ZoneId?,
 	Griddle: GriddleContext?,
 	Critter: CritterResult?,
@@ -29,7 +32,9 @@ FlipContract.REMOTES_FOLDER_NAME = "Remotes"
 FlipContract.FLIP_INTENT_NAME = "FlipIntent"
 FlipContract.FLIP_RESULT_NAME = "FlipResult"
 
-FlipContract.FLIP_COOLDOWN_SECONDS = 0.75 -- TODO: finalize flip cooldown
+FlipContract.FLIP_COOLDOWN_SECONDS = 0.75 -- minimum for shorter animations
+FlipContract.PICKUP_TIME = .46
+FlipContract.REVEAL_TIME = .85
 FlipContract.BAR_SWEEP_SPEED = 1.4 -- TODO: finalize timing bar sweep speed
 FlipContract.PERFECT_HALF_WINDOW_BASE = 0.06 -- TODO: finalize Perfect window
 FlipContract.PERFECT_HALF_WINDOW_MAX = 0.14 -- TODO: finalize max Perfect window with Force
@@ -49,6 +54,30 @@ FlipContract.CRITTER_POOL = {
 	{ Id = "BaconDragon", Rarity = "Rare", Weight = 1 },
 	{ Id = "GoldenSyrupTitan", Rarity = "Mythic", Weight = 1 },
 } :: { WeightedEntry }
+
+-- Shared sky, one threshold per existing species. Trial distances in studs.
+FlipContract.SKY = {
+	{Name="Plaza", Floor=0, Color="ffd668"},
+	{Name="Rooftops", Floor=18, Color="80efba"},
+	{Name="Clouds", Floor=60, Color="76dfff"},
+	{Name="Starlight", Floor=135, Color="e0a0ff"},
+}
+local extraLift: {[ZoneId]: number}={Breakfast=0,Brunch=4,DessertBar=10}
+function FlipContract.BandAt(height: number): number
+	local band=1
+	for i,layer in FlipContract.SKY do
+		if height>=layer.Floor then band=i end
+	end
+	return band
+end
+function FlipContract.Flight(force: number, quality: FlipQuality, zone: ZoneId, home: boolean): (number,number,number)
+	if quality=="Burnt" then return 3,0,.52 end
+	local lift=if home then 0 else extraLift[zone]
+	local raw=(15+4*force+lift)*(if quality=="Perfect" then 1.25 else 1)
+	local height=math.round(math.min(raw,500+100*math.log(1+math.max(0,raw-500)/100)))
+	local seconds=math.clamp(.83+math.sqrt(height)*.089,1.15,2.65)
+	return height,FlipContract.BandAt(height),seconds
+end
 
 -- TODO: replace placeholder size and skin odds from PRD
 FlipContract.SIZE_TIERS = {
@@ -83,6 +112,14 @@ end
 function FlipContract.GetPerfectHalfWindow(force: number): number
 	local bonus = math.max(0, force) * FlipContract.PERFECT_WINDOW_FORCE_BONUS
 	return math.min(FlipContract.PERFECT_HALF_WINDOW_MAX, FlipContract.PERFECT_HALF_WINDOW_BASE + bonus)
+end
+
+-- The cursor and server use the same triangle wave. Allow a bounded amount
+-- of transport and frame jitter without accepting arbitrary claimed hits.
+FlipContract.MAX_LATENCY = 0.22
+FlipContract.JITTER_ALLOWANCE = 0.075
+function FlipContract.TimingAt(seconds: number): number
+	return 1 - math.abs((seconds * FlipContract.BAR_SWEEP_SPEED) % 2 - 1)
 end
 
 function FlipContract.EvaluateTiming(timing: number, force: number): FlipQuality
