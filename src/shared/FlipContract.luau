@@ -7,7 +7,7 @@ export type ZoneId = "Breakfast" | "Brunch" | "DessertBar"
 export type GriddleContext = "Home" | "Public"
 export type FlipQuality = "Perfect" | "Good" | "Burnt"
 export type WeightedEntry = { Id: string, Weight: number, Rarity: string? }
-export type FlipIntentPayload = { Timing: number, Zone: ZoneId?, Griddle: GriddleContext? }
+export type FlipIntentPayload = { Timing: number }
 export type CritterResult = { Uid: string, Id: string, Rarity: string, Size: string, Skin: string }
 export type FlipResultPayload = {
 	Accepted: boolean,

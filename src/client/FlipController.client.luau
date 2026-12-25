@@ -134,10 +134,7 @@ local currentTiming = 0.5
 local cleaned = false
 
 local function sendFlipIntent()
-	remotes.FlipIntent:FireServer({
-		Timing = currentTiming,
-		Griddle = "Home",
-	})
+	remotes.FlipIntent:FireServer({ Timing = currentTiming })
 end
 
 local function cleanup()
@@ -172,7 +169,8 @@ table.insert(connections, remotes.FlipResult.OnClientEvent:Connect(function(resu
 			statusLabel.Text = "Burnt! Try again"
 		end
 	else
-		statusLabel.Text = "Rejected: " .. tostring(result.Reason)
+		statusLabel.Text = if result.Reason == "TooFarFromGriddle" then "Move closer to a griddle"
+			else "Rejected: " .. tostring(result.Reason)
 	end
 end))
 

@@ -2,6 +2,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataService = require(script.Parent.DataService)
+local ZoneService = require(script.Parent.ZoneService)
+local TowerRenderer = require(script.Parent.TowerRenderer)
 local TowerContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TowerContract") :: any)
 local FORBIDDEN_KEYS: { string } = { "Syrup", "SyrupPerSec", "Slots", "MaxSlots", "OfflineAward", "Accepted", "Equipped" }
 local TowerService = {}
@@ -82,7 +84,9 @@ local function onPlayerJoined(player: Player, remotes: TowerContract.Remotes)
 			local profile = DataService.GetProfile(player)
 			if profile then
 				local award = TowerService.ApplyOfflineIncome(player, profile)
-				remotes.TowerState:FireClient(player, buildState(profile.Data, true, nil, award))
+				local state = buildState(profile.Data, true, nil, award)
+				TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped)
+				remotes.TowerState:FireClient(player, state)
 				return
 			end
 			task.wait(0.1)
@@ -94,10 +98,15 @@ function TowerService.Init(): ()
 	initialized = true
 	local remotes = TowerContract.GetRemotes()
 	table.insert(connections, remotes.TowerEquipIntent.OnServerEvent:Connect(function(player: Player, rawPayload: unknown)
-		remotes.TowerState:FireClient(player, TowerService.ProcessEquipIntent(player, rawPayload))
+		local state = TowerService.ProcessEquipIntent(player, rawPayload)
+		if state.Accepted then TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped) end
+		remotes.TowerState:FireClient(player, state)
 	end))
 	table.insert(connections, Players.PlayerAdded:Connect(function(player: Player) onPlayerJoined(player, remotes) end))
-	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player) sessionApplied[player] = nil end))
+	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
+		sessionApplied[player] = nil
+		TowerRenderer.Remove(player)
+	end))
 	for _, player in Players:GetPlayers() do onPlayerJoined(player, remotes) end
 	task.spawn(function()
 		while initialized do
@@ -107,6 +116,7 @@ function TowerService.Init(): ()
 				local profile = DataService.GetProfile(player)
 				if not (sessionApplied[player] and profile) then continue end
 				local state = buildState(profile.Data)
+				TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped)
 				if state.SyrupPerSec <= 0 then continue end
 				profile.Data.Syrup += state.SyrupPerSec * TowerContract.INCOME_TICK_SECONDS
 				state.Syrup = profile.Data.Syrup
@@ -120,6 +130,7 @@ function TowerService.Destroy(): ()
 	for _, conn in connections do conn:Disconnect() end
 	table.clear(connections)
 	table.clear(sessionApplied)
+	TowerRenderer.Clear()
 	clockFn = os.time
 end
 return TowerService

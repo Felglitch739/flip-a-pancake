@@ -4,10 +4,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataService = require(script.Parent.DataService)
+local ZoneService = require(script.Parent.ZoneService)
 local ShopContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopContract") :: any)
 
 local FORBIDDEN_KEYS: { string } = { "Force", "Amount", "Gain", "Cooldown", "Training", "TrainingTier", "Syrup", "Accepted", "Upgrades" }
 
+local TRAINING_RANGE = 7
 local TrainingService = {}
 local lastTrainAt: { [Player]: number } = {}
 local connections: { RBXScriptConnection } = {}
@@ -61,7 +63,13 @@ function TrainingService.ProcessTrainIntent(player: Player, rawPayload: unknown,
 		return buildState(false, "InvalidAction", fallbackForce, nil, trainingTier, nil)
 	end
 
-	-- TODO (M06): validate player proximity to physical gym / training station
+	local plot = ZoneService.GetPlot(player)
+	local station = if plot then plot:FindFirstChild("TrainingAnchor") else nil
+	local position = ZoneService.GetPlayerPosition(player)
+	if not station or not station:IsA("BasePart") or not position
+		or not ((position - station.Position).Magnitude <= TRAINING_RANGE) then
+		return buildState(false, "TooFarFromTraining", fallbackForce, nil, trainingTier, nil)
+	end
 	local remaining = getRemainingCooldown(player, now)
 	if remaining > 0 then
 		return buildState(false, "Cooldown", fallbackForce, nil, trainingTier, remaining)

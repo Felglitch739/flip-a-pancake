@@ -5,9 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataService = require(script.Parent.DataService)
+local ZoneService = require(script.Parent.ZoneService)
 local FlipContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FlipContract") :: any)
-
-local FORBIDDEN_KEYS: { string } = { "Quality", "Critter", "Rarity", "Force", "Pan", "Result", "Accepted" }
 
 local FlipService = {}
 
@@ -38,8 +37,8 @@ end
 function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipContract.FlipResultPayload
 	if typeof(rawPayload) ~= "table" then return reject("InvalidPayload") end
 	local payload = rawPayload :: { [string]: unknown }
-	for _, key in FORBIDDEN_KEYS do
-		if payload[key] ~= nil then return reject("InvalidPayload") end
+	for key in payload do
+		if key ~= "Timing" then return reject("InvalidPayload") end
 	end
 
 	local timing = payload.Timing
@@ -54,19 +53,13 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 	local prev = lastFlipAt[player]
 	if prev and (now - prev) < FlipContract.FLIP_COOLDOWN_SECONDS then return reject("Cooldown") end
 
-	local griddle = if payload.Griddle == nil then "Home" else payload.Griddle
-	if griddle ~= "Home" and griddle ~= "Public" then return reject("InvalidGriddle") end
-	-- TODO (M06): validate player proximity to physical griddle
+	local griddle, publicZone = ZoneService.GetGriddleContext(player)
+	if not griddle then return reject("TooFarFromGriddle") end
 
-	if payload.Zone ~= nil then
-		if not FlipContract.IsValidZone(payload.Zone) or profile.Data.UnlockedZones[payload.Zone :: string] ~= true then
-			return reject("ZoneLocked")
-		end
-	end
-	local zone: FlipContract.ZoneId = if griddle == "Home"
+	local zone = if griddle == "Home"
 		then FlipContract.GetHighestUnlockedZone(profile.Data.UnlockedZones)
-		else (payload.Zone or "Breakfast") :: FlipContract.ZoneId
-	if profile.Data.UnlockedZones[zone] ~= true then return reject("ZoneLocked") end
+		else publicZone
+	if not zone or profile.Data.UnlockedZones[zone] ~= true then return reject("ZoneLocked") end
 
 	local panTier = profile.Data.Upgrades.Pan
 	if typeof(panTier) ~= "number" or panTier ~= math.floor(panTier) or panTier < 1 or panTier > FlipContract.MAX_PAN_TIER then
@@ -99,7 +92,7 @@ function FlipService.ProcessIntent(player: Player, rawPayload: unknown): FlipCon
 		Accepted = true,
 		Quality = quality,
 		Zone = zone,
-		Griddle = griddle :: FlipContract.GriddleContext,
+		Griddle = griddle,
 		Critter = critterResult,
 		Cooldown = FlipContract.FLIP_COOLDOWN_SECONDS,
 		PerfectStreak = streak,

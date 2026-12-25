@@ -4,12 +4,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local ZoneContract = require(ReplicatedStorage:WaitForChild("Shared").ZoneContract)
+local shared = ReplicatedStorage:WaitForChild("Shared")
+local ZoneContract = require(shared.ZoneContract)
+local FlipContract = require(shared.FlipContract)
 local DataService = require(script.Parent.DataService)
 local ZoneMap = require(script.Parent.ZoneMap)
 
 type ProfileView = { Data: { UnlockedZones: { [string]: boolean } } }
 
+local GRIDDLE_RANGE = 8
 local GUARD_INTERVAL = 0.15
 local REQUEST_INTERVAL = 0.15
 local FORBIDDEN_KEYS: { [string]: boolean } = {
@@ -99,6 +102,45 @@ local function getAvatar(player: Player): (Model?, BasePart?)
 		return nil, nil
 	end
 	return character, root
+end
+
+function ZoneService.GetPlot(player: Player): Model?
+	local currentMap, index = map, plotsByPlayer[player]
+	return if currentMap and index then currentMap.Plots[index] else nil
+end
+
+function ZoneService.GetDistrict(zone: ZoneContract.ZoneId): Model?
+	local currentMap = map
+	local district = if currentMap then currentMap.Model:FindFirstChild(zone) else nil
+	return if district and district:IsA("Model") then district else nil
+end
+
+function ZoneService.GetPlayerPosition(player: Player): Vector3?
+	local _, root = getAvatar(player)
+	return if root then root.Position else nil
+end
+
+function ZoneService.GetGriddleContext(player: Player): (FlipContract.GriddleContext?, ZoneContract.ZoneId?)
+	local position = ZoneService.GetPlayerPosition(player)
+	if not position then return nil, nil end
+
+	local plot = ZoneService.GetPlot(player)
+	local home = if plot then plot:FindFirstChild("HomeGriddle") else nil
+	if home and home:IsA("BasePart") and (position - home.Position).Magnitude <= GRIDDLE_RANGE then
+		return "Home", nil
+	end
+
+	local zone = ZoneContract.GetDistrictAt(position)
+	local district = if zone then ZoneService.GetDistrict(zone) else nil
+	if district then
+		for _, part in district:GetChildren() do
+			if part:IsA("BasePart") and part.Name:match("^PublicGriddle%d+$")
+				and (position - part.Position).Magnitude <= GRIDDLE_RANGE then
+				return "Public", zone
+			end
+		end
+	end
+	return nil, nil
 end
 
 local function moveAvatar(character: Model, root: BasePart, destination: CFrame)

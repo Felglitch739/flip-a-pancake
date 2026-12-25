@@ -3,9 +3,19 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataService = require(script.Parent.DataService)
+local ZoneService = require(script.Parent.ZoneService)
 local TowerContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TowerContract") :: any)
-type ActivePuddle = { Id: string, Zone: TowerContract.ZoneId, ExpiresAt: number, Reward: number, Claimed: boolean }
-local FORBIDDEN_KEYS: { string } = { "Reward", "Syrup", "Zone", "Accepted", "ActivePuddles", "ClaimedId" }
+type ActivePuddle = {
+	Id: string,
+	Zone: TowerContract.ZoneId,
+	ExpiresAt: number,
+	Reward: number,
+	Claimed: boolean,
+	Part: Part,
+	Touch: RBXScriptConnection?,
+}
+local CLAIM_RANGE = 6
+local rng = Random.new()
 local PuddleService = {}
 local activePuddles: { [string]: ActivePuddle } = {}
 local connections: { RBXScriptConnection } = {}
@@ -13,10 +23,19 @@ local initialized = false
 local clockFn: () -> number = os.time
 local remotes: TowerContract.Remotes? = nil
 
+local function removePickup(puddle: ActivePuddle)
+	if puddle.Touch then
+		puddle.Touch:Disconnect()
+		puddle.Touch = nil
+	end
+	puddle.Part:Destroy()
+end
+
 local function pruneExpired(now: number): boolean
 	local changed = false
 	for id, puddle in activePuddles do
 		if now >= puddle.ExpiresAt then
+			removePickup(puddle)
 			activePuddles[id] = nil
 			changed = true
 		end
@@ -52,11 +71,46 @@ end
 function PuddleService.SetClock(fn: (() -> number)?): () clockFn = fn or os.time end
 function PuddleService.SpawnPuddle(zone: TowerContract.ZoneId): TowerContract.PuddleInfo?
 	local reward = TowerContract.PUDDLE_REWARDS_BY_ZONE[zone]
-	if not reward then return nil end
-	local now, id = clockFn(), HttpService:GenerateGUID(false)
+	local district = ZoneService.GetDistrict(zone)
+	local now = clockFn()
+	if not reward or not district or hasUnclaimedInZone(zone, now) then return nil end
+	pruneExpired(now)
+
+	local points: { BasePart } = {}
+	for _, child in district:GetChildren() do
+		if child:IsA("BasePart") and child.Name:match("^PuddlePoint%d+$") then
+			table.insert(points, child)
+		end
+	end
+	if #points == 0 then return nil end
+
+	local point = points[rng:NextInteger(1, #points)]
+	local id = HttpService:GenerateGUID(false)
 	local expiresAt = now + TowerContract.PUDDLE_LIFETIME_SECONDS
-	-- TODO (M06): assign physical puddle position inside zone bounds
-	activePuddles[id] = { Id = id, Zone = zone, ExpiresAt = expiresAt, Reward = reward, Claimed = false }
+	local part = Instance.new("Part")
+	part.Name = "SyrupPuddle"
+	part.Shape = Enum.PartType.Cylinder
+	part.Size = Vector3.new(0.24, 4.5, 4.5)
+	part.CFrame = CFrame.new(point.Position + Vector3.yAxis * 0.14) * CFrame.Angles(0, 0, math.pi / 2)
+	part.Color = Color3.fromRGB(187, 110, 38)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part:SetAttribute("PuddleId", id)
+	local puddle: ActivePuddle = { Id = id, Zone = zone, ExpiresAt = expiresAt, Reward = reward, Claimed = false, Part = part }
+	activePuddles[id] = puddle
+	puddle.Touch = part.Touched:Connect(function(hit)
+		local character = hit:FindFirstAncestorOfClass("Model")
+		local player = if character then Players:GetPlayerFromCharacter(character) else nil
+		if not player then return end
+		local result = PuddleService.ProcessClaimIntent(player, { Action = "Claim", PuddleId = id })
+		local activeRemotes = remotes
+		if result.Accepted and activeRemotes then
+			activeRemotes.PuddleState:FireClient(player, result)
+		end
+	end)
+	part.Parent = district
 	broadcastSnapshot(nil)
 	return { Id = id, Zone = zone, ExpiresAt = expiresAt, Reward = reward }
 end
@@ -67,10 +121,14 @@ function PuddleService.ProcessClaimIntent(player: Player, rawPayload: unknown, p
 	end
 	if typeof(rawPayload) ~= "table" then return reject("InvalidPayload") end
 	local payload = rawPayload :: { [string]: unknown }
-	for _, key in FORBIDDEN_KEYS do
-		if payload[key] ~= nil then return reject("InvalidPayload") end
+	for key in payload do
+		if key ~= "Action" and key ~= "PuddleId" then return reject("InvalidPayload") end
 	end
-	if payload.Action == "Sync" then return { Accepted = true, ActivePuddles = getActiveSnapshot(now) } end
+	if payload.Action == "Sync" then
+		if payload.PuddleId ~= nil then return reject("InvalidPayload") end
+		return { Accepted = true, ActivePuddles = getActiveSnapshot(now) }
+	end
+	if payload.Action ~= nil and payload.Action ~= "Claim" then return reject("InvalidPayload") end
 	local puddleId = payload.PuddleId
 	if typeof(puddleId) ~= "string" or puddleId == "" then return reject("InvalidPuddleId") end
 	local profile = profileOverride or DataService.GetProfile(player)
@@ -79,12 +137,17 @@ function PuddleService.ProcessClaimIntent(player: Player, rawPayload: unknown, p
 	if not puddle then return reject("NotFound") end
 	if puddle.Claimed then return reject("AlreadyClaimed") end
 	if now >= puddle.ExpiresAt then
+		removePickup(puddle)
 		activePuddles[puddleId] = nil
 		return reject("Expired")
 	end
 	if profile.Data.UnlockedZones[puddle.Zone] ~= true then return reject("ZoneLocked") end
-	-- TODO (M06): validate player proximity to physical puddle position
+	local position = ZoneService.GetPlayerPosition(player)
+	if not position or not ((position - puddle.Part.Position).Magnitude <= CLAIM_RANGE) then
+		return reject("TooFarFromPuddle")
+	end
 	puddle.Claimed = true
+	removePickup(puddle)
 	profile.Data.Syrup += puddle.Reward
 	local snapshot = getActiveSnapshot(now)
 	broadcastSnapshot(player)
@@ -103,18 +166,16 @@ function PuddleService.Init(): ()
 		activeRemotes.PuddleState:FireClient(player, { ActivePuddles = getActiveSnapshot(clockFn()) })
 	end))
 	task.spawn(function()
-		while initialized do
-			task.wait(TowerContract.PUDDLE_SPAWN_INTERVAL_SECONDS)
-			if not initialized then break end
+		local nextSpawnAt = clockFn() + TowerContract.PUDDLE_SPAWN_INTERVAL_SECONDS
+		while remotes == activeRemotes and initialized do
+			task.wait(1)
+			if remotes ~= activeRemotes or not initialized then break end
 			local now = clockFn()
-			local changed = pruneExpired(now)
-			for _, zone in TowerContract.ZONE_ORDER do
-				if not hasUnclaimedInZone(zone, now) then
-					PuddleService.SpawnPuddle(zone)
-					changed = false
-				end
+			if pruneExpired(now) then broadcastSnapshot(nil) end
+			if now >= nextSpawnAt then
+				nextSpawnAt = now + TowerContract.PUDDLE_SPAWN_INTERVAL_SECONDS
+				for _, zone in TowerContract.ZONE_ORDER do PuddleService.SpawnPuddle(zone) end
 			end
-			if changed then broadcastSnapshot(nil) end
 		end
 	end)
 end
@@ -122,6 +183,7 @@ function PuddleService.Destroy(): ()
 	initialized = false
 	for _, conn in connections do conn:Disconnect() end
 	table.clear(connections)
+	for _, puddle in activePuddles do removePickup(puddle) end
 	table.clear(activePuddles)
 	clockFn, remotes = os.time, nil
 end

@@ -40,7 +40,7 @@ Session note (2026-12-24): Implemented M05a (`RebirthContract.luau` 96L, `Rebirt
 Status: DONE (2026-12-24; reviewed blockout)
 Runtime 400x400 layout in MAP_SPEC.md: plaza, eight fixed home plots, three districts, public/home griddles, entry/return pads and shop/gym/obby references. ZoneContract defines layout, portal IDs and remotes; ZoneService validates profile unlocks, pad distance, cooldown and entrance crossings. ZoneController shows contextual travel controls.
 Verified: Rojo build and live-sync, Studio playtest, layout dimensions, locked/allowed travel, invalid/spoofed payloads, pad distance and cooldown, plot assignment/release, and iPhone 7 landscape (200x48 travel button, no overlap with existing controls, tap reached home). ProfileStore used Studio fallback without persistent saves.
-Follow-up sub-block: wire tower and puddles to physical anchors, training to the assigned plot's station, and flip context to physical griddle proximity. Gym and Mini Obby in this block are layout references.
+Physical integration (2026-12-24; verified in Studio with two clients): server resolves griddle context from proximity and plot ownership; both clients see the replicated towers on their assigned plots; zone puddles spawn at markers and grant once on eligible contact; training requires the assigned plot's station. Gym and Mini Obby remain layout references. Existing prices, rates and timing parameters carry through to the later balance pass.
 ## M07 Leaderboard + HUD (Syrup counter, per-sec, rebirth progress)
 Status: TODO
 Add My Plot, separate critter and companion pet inventory/equipment, stat display and applicable odds UI. Pity meter is hidden.

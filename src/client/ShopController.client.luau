@@ -136,7 +136,7 @@ local function updateTrainUI(state: ShopContract.TrainForceStatePayload)
 	if state.Accepted == true and state.Gain and state.Gain > 0 then
 		statusLabel.Text = string.format("Force +%d (total %d)", state.Gain, math.floor(state.Force))
 	elseif state.Accepted == false and state.Reason then
-		statusLabel.Text = "Train: " .. state.Reason
+		statusLabel.Text = if state.Reason == "TooFarFromTraining" then "Train at your plot's station" else "Train: " .. state.Reason
 	end
 end
 
