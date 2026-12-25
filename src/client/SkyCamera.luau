@@ -57,6 +57,29 @@ return function(camera: Camera, root: BasePart, event: any)
 	local right=startRoot.RightVector
 	local look=startRoot.LookVector
 	local launchEye=startRoot:PointToWorldSpace(Vector3.new(7,2,3))
+	local displayedPeak,landed=-1,false
+	local function updateMeter()
+		local band=Flip.BandAt(peak)
+		local sky=Flip.SKY[band]
+		local nextLayer=Flip.SKY[band+1]
+		if band~=last then
+			last=band
+			if track and band>1 then
+				stroke.Thickness=6
+				TweenService:Create(stroke,TweenInfo.new(.22),{Thickness=3}):Play()
+			end
+			stroke.Color=Color3.fromHex(sky.Color)
+		end
+		local nextText=if nextLayer then Flip.CRITTER_POOL[band+1].Id.." at "..nextLayer.Floor.." studs" else "All species in reach"
+		if landed and event.Reveal then
+			local c=event.Reveal
+			label.Text=string.format("%s • %s\n<font size='14'>%s  /  %s   •   %d studs</font>",c.Id,c.Rarity,c.Size,c.Skin,event.Height)
+		elseif event.Band==0 then
+			label.Text="Burnt!\n<font size='15'>Try the green zone</font>"
+		else
+			label.Text=string.format("<font color='#%s'>%s</font>   %d studs\n<font size='14'>%s  •  %s</font>",sky.Color,sky.Name,peak,event.Quality,nextText)
+		end
+	end
 	local function frame(t: number, u: number, pos: Vector3, height: number, after: number)
 		peak=if u>=.5 then event.Height else math.max(peak,math.round(height))
 		if scenery then
@@ -70,26 +93,9 @@ return function(camera: Camera, root: BasePart, event: any)
 				Audio.hit(event.Station,if cue==2 then "Air" else "Good",if cue==2 then 1.42 else 1.65,true)
 			end
 		end
-		local band=Flip.BandAt(peak)
-		local sky=Flip.SKY[band]
-		local nextLayer=Flip.SKY[band+1]
-		local color=Color3.fromHex(sky.Color)
-		if band~=last then
-			last=band
-			if track and band>1 then
-				stroke.Thickness=6
-				TweenService:Create(stroke,TweenInfo.new(.22),{Thickness=3}):Play()
-			end
-			stroke.Color=color
-		end
-		local nextText=if nextLayer then Flip.CRITTER_POOL[band+1].Id.." at "..nextLayer.Floor.." studs" else "All species in reach"
-		if after>=0 and event.Reveal then
-			local c=event.Reveal
-			label.Text=string.format("%s • %s\n<font size='14'>%s  /  %s   •   %d studs</font>",c.Id,c.Rarity,c.Size,c.Skin,event.Height)
-		elseif event.Band==0 then
-			label.Text="Burnt!\n<font size='15'>Try the green zone</font>"
-		else
-			label.Text=string.format("<font color='#%s'>%s</font>   %d studs\n<font size='14'>%s  •  %s</font>",sky.Color,sky.Name,peak,event.Quality,nextText)
+		if peak~=displayedPeak or (after>=0 and not landed) then
+			displayedPeak,landed=peak,after>=0
+			updateMeter()
 		end
 		if not track then return end
 		if workspace.CurrentCamera~=camera or (camera.CameraType~=Enum.CameraType.Scriptable and camera.CameraType~=kind) then return end
@@ -97,7 +103,7 @@ return function(camera: Camera, root: BasePart, event: any)
 		local blend=smooth(t/.32)*(1-smooth((after-.42)/.4))
 		local follow=smooth(height/10)
 		local eye=launchEye:Lerp(pos+right*6.1-look*3.8+Vector3.yAxis*(.9+u*2.4-2.5*smooth(height/110)),follow)
-		local target=(startRoot.Position+right+look*1.6):Lerp(pos,if after>=0 then .85 else .45+.55*follow)
+		local target=(startRoot.Position+right+look*1.6):Lerp(pos,math.max(.45+.55*follow,.85*smooth((u-.9)/.1)))
 		camera.CFrame=origin:Lerp(CFrame.lookAt(eye,target),blend)
 		camera.Focus=focus:Lerp(CFrame.new(target),blend)
 		camera.FieldOfView=fov+(6*math.sin(math.pi*u)-8)*blend

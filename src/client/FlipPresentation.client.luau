@@ -11,7 +11,7 @@ local player=Players.LocalPlayer
 local PanMotion=require(script.Parent:WaitForChild("PanMotion"))
 local SkyCamera=require(script.Parent:WaitForChild("SkyCamera"))
 local stops: {[Model]: ()->()}={}
-local covered: {[BasePart]: number}={}
+local covered: {[BasePart]: {count: number, original: number}}={}
 local active: {[Model]: boolean} = {}
 local Morph=require(script.Parent:WaitForChild("CritterMorph"))
 local function present(event: any)
@@ -44,7 +44,9 @@ local function present(event: any)
 	if art then
 		for _, part in art:GetDescendants() do
 			if part:IsA("BasePart") and (part.Parent.Name=="Pancake" or part.Parent.Name:match("^Batter") or (rig and (part.Parent.Name=="Skillet" or part.Parent.Name=="Cobre" or part.Parent.Name=="Glaciar" or part.Name=="Ice"))) then
-				covered[part]=(covered[part] or 0)+1
+				local cover=covered[part] or {count=0,original=part.LocalTransparencyModifier}
+				cover.count+=1
+				covered[part]=cover
 				part.LocalTransparencyModifier=1
 				table.insert(hidden,part)
 			end
@@ -65,7 +67,7 @@ local function present(event: any)
 	local syrup=piece("Syrup",Vector3.new(.055,1.85,1.85),"ae4c0e",cake.CFrame*CFrame.new(.15,0,0),Enum.PartType.Cylinder)
 	cake.Material=Enum.Material.Sand
 	syrup.Material,syrup.Reflectance=Enum.Material.SmoothPlastic,.23
-	local morph=if prize then Morph(prize,piece,cake,butter,syrup) else nil
+	local morph: ((Vector3,Camera,number,number,boolean)->())?=nil
 	local revealed,flying=false,false
 	local function clear()
 		if not active[model] then return end
@@ -73,10 +75,11 @@ local function present(event: any)
 		if director then director.clear() end
 		if rig then rig.clear() end
 		for _,part in hidden do
-			covered[part]=(covered[part] or 1)-1
-			if covered[part]==0 then
+			local cover=covered[part]
+			cover.count-=1
+			if cover.count==0 then
 				covered[part]=nil
-				if part.Parent then part.LocalTransparencyModifier=0 end
+				if part.Parent then part.LocalTransparencyModifier=cover.original end
 			end
 		end
 		model:Destroy()
@@ -116,8 +119,11 @@ local function present(event: any)
 				model:SetAttribute("Rarity",prize.Rarity)
 				model:SetAttribute("Skin",prize.Skin)
 			end
-			if morph and (u>=.27 or revealed) and (not reduced or revealed) then
-				morph(pos,camera,u,after,reduced)
+			if prize and (revealed or (u>=.27 and not reduced)) then
+				-- Keep the hidden rig out of the pan pickup and launch pivots.
+				local draw=morph or Morph(prize,piece,cake,butter,syrup)
+				morph=draw
+				draw(pos,camera,u,after,reduced)
 			else
 				local spins=math.clamp(math.ceil(event.Height/35),1,5)
 				local rotation=if u==0 or u==1 then held.Rotation else CFrame.Angles(if reduced then 0 else u*math.pi*2*spins,0,0)

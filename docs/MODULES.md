@@ -67,3 +67,6 @@ Verified Rojo build and Studio with one R15 player and transient data. The navig
 
 ### M08 · SkyMorph · 2026-12-25
 Status DOING. Local Rooftops / Clouds sample with procedural flight morphs for all four rewards. Studio recordings in build/SkyMorph-PC.mp4 and SkyMorph-Movil.mp4, stills in SkyMorph-Comparacion.jpg. Same Breakfast camera, game HUD hidden. Server preview events used real Flight calculations and fixed Normal BerryBear (24) and Large Diamond BaconDragon (69), without granting items. Both returned to Custom FOV 70 and cleared props. Rejected injected Height. ProfileStore offline warning only. Other variants, hardware and multiplayer pending. Final M09 meshes and rollout to other scenery pending review.
+
+### M08 · SkyShowcase · 2026-12-25
+Status DOING. The Studio sample now covers all four species with the HUD on. BerryBear waves, BaconDragon exhales sparks, ButterBlob spreads at contact and the Titan lifts its crown with trailing syrup. The client defers creation of the reveal rig, restores each kitchen part's previous visibility and refreshes the meter only when displayed state changes. [Review clips, capture conditions and open questions](REVIEW.md). These are controlled presentation events. Balance, R6, simultaneous players and physical phone performance remain open.
