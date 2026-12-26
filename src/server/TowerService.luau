@@ -84,6 +84,16 @@ function TowerService.ProcessEquipIntent(player: Player, rawPayload: unknown, pr
 	table.remove(equipped, idx)
 	return buildState(profile.Data, true, nil, nil)
 end
+-- A newly earned critter takes a free bed. With a full pen it only stays in the collection.
+function TowerService.WelcomeCritter(player: Player, uid: string): boolean
+	local state = TowerService.ProcessEquipIntent(player, { Action = "Equip", Uid = uid })
+	if not state.Accepted then return false end
+	local profile = DataService.GetProfile(player)
+	if profile then state.Inventory = profile.Data.Critters end
+	TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped, state.MaxSlots)
+	TowerContract.GetRemotes().TowerState:FireClient(player, state)
+	return true
+end
 local function onPlayerJoined(player: Player, remotes: TowerContract.Remotes)
 	task.spawn(function()
 		while initialized and player.Parent == Players do

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataService = require(script.Parent.DataService)
 local ZoneService = require(script.Parent.ZoneService)
+local TowerService = require(script.Parent.TowerService)
 local FlipContract = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FlipContract") :: any)
 
 local P = require(ReplicatedStorage.Shared.ProgressionContract)
@@ -126,6 +127,12 @@ function FlipService.Init(): ()
 				Height=result.Height, Band=result.Band, FlightTime=result.FlightTime, Zone=result.Zone,
 				Reveal = if c then {Id = c.Id, Rarity = c.Rarity, Size = c.Size, Skin = c.Skin} else nil,
 			})
+			-- Wait for the reveal to end so the pen does not spoil it.
+			if c then
+				task.delay(result.Cooldown, function()
+					if player.Parent == Players then TowerService.WelcomeCritter(player, c.Uid) end
+				end)
+			end
 		end
 	end))
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
