@@ -51,6 +51,9 @@ docs/DECISIONS.md (append-only) if a decision was made.
 - src/client/  -> StarterPlayerScripts (controllers, UI, juice)
 - src/shared/  -> ReplicatedStorage (config, types, remotes)
 - Assets/models live in Studio/ServerStorage, not in code.
+- One place file only: `build/Flip a Pancake.rbxlx`. Overwrite it on
+  every build; never save copies or drafts under other names. Old
+  versions live in Git.
 
 ## Definition of done (per module)
 - [ ] Works in a fresh playtest, no console errors
