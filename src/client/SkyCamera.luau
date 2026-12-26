@@ -7,6 +7,7 @@ local Effects=require(script.Parent:WaitForChild("FlipEffects"))
 local Flip=require(RS.Shared.FlipContract)
 local GuiService=game:GetService("GuiService")
 local TweenService=game:GetService("TweenService")
+local Debris=game:GetService("Debris")
 local function smooth(x: number): number
 	x=math.clamp(x,0,1)
 	return x*x*(3-2*x)
@@ -18,6 +19,8 @@ return function(camera: Camera, root: BasePart, event: any)
 	local track=not GuiService.ReducedMotionEnabled and kind==Enum.CameraType.Custom and not game:GetService("VRService").VREnabled
 	local gui=Instance.new("ScreenGui")
 	gui.Name,gui.DisplayOrder,gui.ResetOnSpawn="SkyMeter",5,false
+	local old=player:WaitForChild("PlayerGui"):FindFirstChild("SkyMeter")
+	if old then old:Destroy() end
 	local label=Instance.new("TextLabel")
 	label.AnchorPoint,label.Position=Vector2.new(.5,1),UDim2.new(.5,0,1,-18)
 	label.Size,label.BackgroundColor3=UDim2.new(.51,0,0,62),Color3.fromHex("4b2728")
@@ -61,10 +64,9 @@ return function(camera: Camera, root: BasePart, event: any)
 	local look=startRoot.LookVector
 	local launchEye=startRoot:PointToWorldSpace(Vector3.new(7,2,3))
 	local displayedPeak,named=-1,false
-	-- Name the critter once its silhouette reads. Cream-coated flips take shape later (see CritterMorph).
+	-- Never name the critter before it comes out (see CritterMorph).
 	local reduced=GuiService.ReducedMotionEnabled
-	local readable=if reduced then 1 elseif event.Height>=Flip.SKY[3].Floor then .9 else .61
-	local nameAt=Flip.PICKUP_TIME+event.FlightTime*readable
+	local nameAt=Flip.PICKUP_TIME+event.FlightTime+(if reduced then 0 else .12)
 	-- Rare and better: dim the map and the sky behind the critter, so it stands out without dimming it.
 	-- The stall is too close to the pan for a wall to fit between them, so a highlight tints the map
 	-- by depth and the wall stays far back for the sky, just before the map fog (130) would hide it.
@@ -169,7 +171,13 @@ return function(camera: Camera, root: BasePart, event: any)
 		if shade then shade:Destroy() end
 		if scenery then scenery:Destroy() end
 		for p,value in hidden do if p.Parent then p.LocalTransparencyModifier=value end end
-		gui:Destroy()
+		-- The name now comes later, so leave it up a moment, clear of the timing bar.
+		if named and root.Parent then
+			label.AnchorPoint,label.Position=Vector2.new(.5,0),UDim2.fromScale(.5,.16)
+			Debris:AddItem(gui,.9)
+		else
+			gui:Destroy()
+		end
 	end
 	return {frame=frame,clear=clear}
 end

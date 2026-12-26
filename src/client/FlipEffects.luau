@@ -67,7 +67,7 @@ end
 
 local function confetti(at: Attachment, color: Color3)
 	local cf=workspace.CurrentCamera.CFrame.Rotation
-	for i=1,22 do
+	for i=1,14 do
 		local bit=Instance.new("Part")
 		bit.Name="SugarConfetti"
 		bit.Size=Vector3.new(.105,.235,.045)
@@ -105,74 +105,195 @@ local function poof(at: Attachment, weight: number)
 	mist:Emit(15)
 end
 
+-- Adornments draw flat shapes without parts or textures.
+local function adorn(class: string, at: Attachment, cf: CFrame, color: Color3): any
+	local shape: any=Instance.new(class)
+	shape.Adornee=at.Parent
+	shape.CFrame=(at.Parent :: BasePart).CFrame:ToObjectSpace(cf)
+	shape.Color3,shape.AlwaysOnTop,shape.ZIndex=color,false,1
+	shape.Parent=at
+	return shape
+end
+local function ring(at: Attachment, cf: CFrame, color: Color3, radius: number)
+	local hoop=adorn("CylinderHandleAdornment",at,cf,color)
+	hoop.Height,hoop.Radius,hoop.InnerRadius,hoop.Transparency=.04,.3,.2,.1
+	TweenService:Create(hoop,TweenInfo.new(.28,Enum.EasingStyle.Quad),{Radius=radius,InnerRadius=radius*.94,Transparency=1}):Play()
+end
+-- The map shade tints anything see-through, so rays and the column core are solid and shrink instead of fading.
+local function beam(name: string, at: Attachment, cf: CFrame, size: Vector3, color: Color3): Part
+	local bar=Instance.new("Part")
+	bar.Name,bar.Size,bar.Color,bar.Material=name,size,color,Enum.Material.Neon
+	bar.Anchored,bar.CanCollide,bar.CanTouch,bar.CanQuery,bar.CastShadow=true,false,false,false,false
+	bar.CFrame=cf
+	bar.Parent=at
+	return bar
+end
+local function rays(at: Attachment, cf: CFrame, color: Color3, length: number)
+	for i=1,12 do
+		local ray=beam("Ray",at,cf*CFrame.Angles(0,0,i*math.pi/6)*CFrame.new(0,length*.5+.5,0),Vector3.new(if i%2==0 then .24 else .12,length,.05),color)
+		local gone=TweenService:Create(ray,TweenInfo.new(.3,Enum.EasingStyle.Quad,Enum.EasingDirection.In,0,false,.3),{Size=Vector3.new(.001,length,.001)})
+		gone.Completed:Once(function() ray:Destroy() end)
+		gone:Play()
+	end
+end
+local function column(at: Attachment, pos: Vector3, color: Color3)
+	local fade=TweenInfo.new(.55,Enum.EasingStyle.Quad,Enum.EasingDirection.In)
+	local halo=adorn("CylinderHandleAdornment",at,CFrame.new(pos+Vector3.yAxis*8)*CFrame.Angles(math.pi/2,0,0),color)
+	halo.Height,halo.Radius,halo.Transparency=16,1.2,.55
+	TweenService:Create(halo,fade,{Radius=.2,Transparency=1}):Play()
+	local core=beam("ColumnCore",at,CFrame.new(pos+Vector3.yAxis*8)*CFrame.Angles(0,0,math.pi/2),Vector3.new(16,.8,.8),color)
+	core.Shape=Enum.PartType.Cylinder
+	local gone=TweenService:Create(core,fade,{Size=Vector3.new(16,.001,.001)})
+	gone.Completed:Once(function() core:Destroy() end)
+	gone:Play()
+end
+-- The pancake breaks into big wedges that fall away from the camera side.
+local function shell(at: Attachment, weight: number)
+	local camera=workspace.CurrentCamera.CFrame.Position
+	local center=at.WorldPosition
+	local toward=math.atan2(camera.X-center.X,camera.Z-center.Z)
+	for i=1,6 do
+		local angle=toward+math.rad(50+(i-1)*52)
+		local out=Vector3.new(math.sin(angle),0,math.cos(angle))
+		local bit=Instance.new("Part")
+		bit.Name,bit.Size="PancakePiece",Vector3.new(.85,.26,.7)*weight
+		bit.Color,bit.Material=Color3.new(1,1,1),Enum.Material.SmoothPlastic
+		bit.Anchored,bit.CanCollide,bit.CanTouch,bit.CanQuery,bit.CastShadow=true,false,false,false,false
+		bit.CFrame=CFrame.lookAt(center,center+out)*CFrame.new(0,0,-.5)
+		bit.Parent=at
+		TweenService:Create(bit,TweenInfo.new(.1),{Color=Color3.fromHex(if i%2==0 then "ffbe51" else "d98a35")}):Play()
+		local top=CFrame.new(center+out*1.5*weight+Vector3.yAxis*(.55+i%3*.3))*CFrame.Angles(i,angle,.7)
+		local up=TweenService:Create(bit,TweenInfo.new(.16,Enum.EasingStyle.Quad),{CFrame=top})
+		up.Completed:Once(function()
+			if not bit.Parent then return end
+			local low=CFrame.new(center+out*2.5*weight-Vector3.yAxis*1.7)*CFrame.Angles(i+2,angle,2)
+			TweenService:Create(bit,TweenInfo.new(.38,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{CFrame=low,Size=bit.Size*.05}):Play()
+		end)
+		up:Play()
+	end
+end
+
 function Effects.launch(cake: Part, event: any, reduced: boolean): Trail?
 	local ice=event.Pan=="Glaciar"
 	local copper=event.Pan=="Cobre"
+	local perfect=event.Quality=="Perfect"
 	Audio.hit(event.Station,"Pan",if ice then 1.52 elseif copper then 1.26 else 1.09)
-	if event.Quality~="Burnt" then Audio.hit(event.Station,"Air",if event.Height>55 then .86 else 1.14) end
-	if event.Quality~="Perfect" then return nil end
-	local mine=event.UserId==Players.LocalPlayer.UserId
-	if mine then
+	if event.Quality=="Burnt" then return nil end
+	Audio.hit(event.Station,"Air",if event.Height>55 then .86 else 1.14)
+	if perfect and event.UserId==Players.LocalPlayer.UserId then
 		accent(string.format("Perfect!  %d studs",event.Height),Color3.fromHex("ffde65"),false,reduced)
 		Audio.hit(event.Station,"Perfect",1.22,true)
 	end
 	if reduced then return nil end
 	local contact=socket(event.Station,event.Station.CFrame:PointToObjectSpace(cake.Position))
-	Debris:AddItem(contact,.28)
-	flash(contact,Color3.fromHex("ffd472"),2.6)
+	Debris:AddItem(contact,.5)
+	poof(contact,if perfect then 1.2 else .8)
+	if perfect then flash(contact,Color3.fromHex("ffd472"),2.6) end
+	local half=if perfect then .42 else .22
 	local trail=Instance.new("Trail")
-	trail.Attachment0=socket(cake,Vector3.new(0,0,-.42))
-	trail.Attachment1=socket(cake,Vector3.new(0,0,.42))
+	trail.Attachment0=socket(cake,Vector3.new(0,0,-half))
+	trail.Attachment1=socket(cake,Vector3.new(0,0,half))
 	trail.Color=ColorSequence.new(Color3.fromHex("fff9c6"),Color3.fromHex(if ice then "3cf5ff" elseif copper then "ff743a" else "ffba23"))
-	trail.LightEmission,trail.Lifetime,trail.FaceCamera=.54,.13,true
+	trail.LightEmission,trail.Lifetime,trail.FaceCamera=.45,if perfect then .22 else .12,true
 	trail.WidthScale=NumberSequence.new(1,0)
-	trail.Transparency=NumberSequence.new(.05,1)
+	trail.Transparency=NumberSequence.new(if perfect then .05 else .4,1)
 	trail.Parent=cake
 	return trail
 end
 
+-- Thin streaks that run down past the pancake while it climbs.
+function Effects.wind(station: BasePart): Attachment
+	local at=Instance.new("Attachment")
+	at.Name="ClimbWind"
+	local streaks=Instance.new("ParticleEmitter")
+	streaks.Texture="rbxasset://textures/particles/sparkles_main.dds"
+	streaks.EmissionDirection=Enum.NormalId.Bottom
+	streaks.Orientation=Enum.ParticleOrientation.VelocityParallel
+	streaks.Rate,streaks.Lifetime,streaks.Speed=16,NumberRange.new(.15,.26),NumberRange.new(26,38)
+	streaks.SpreadAngle=Vector2.new(24,24)
+	streaks.Size,streaks.Squash=NumberSequence.new(.5),NumberSequence.new(3)
+	streaks.Transparency,streaks.LightEmission=NumberSequence.new(.45,1),.3
+	streaks.Parent=at
+	at.Parent=station
+	return at
+end
+
+-- One soft pop per pulse of the dough, a little higher each time.
+function Effects.pulse(event: any, step: number)
+	Audio.hit(event.Station,"Good",1.5+.22*step,false,.35)
+end
+
 local impact: {[string]: number}={Normal=1,Big=1.08,Large=1.16,Huge=1.24,Immense=1.32,Abyssal=1.4}
-local notes: {[string]: number}={Common=1,Uncommon=1.07,Rare=1.14,Mythic=1.22}
+local tiers: {[string]: number}={Common=1,Uncommon=2,Rare=3,Mythic=4,Secret=5}
 local rarityColors: {[string]: string}={Common="ffed9b",Uncommon="71ffbb",Rare="73ceff",Mythic="ec83ff",Secret="ff5685"}
+-- Pitches of G4, B4, D5 and G5. Each rarity adds one note, so it can be told by ear.
+local SCALE={1,1.26,1.5,2}
+local CHORDS={{1},{1,3},{1,2,3},{1,2,3,4},{1,2,3,4}}
 Effects.RarityColors=rarityColors
-function Effects.burst(event: any, pos: Vector3, reduced: boolean)
+function Effects.isRare(rarity: string): boolean
+	return (tiers[rarity] or 1)>=3
+end
+function Effects.hush() Audio.hush(.2) end
+
+-- land: seconds until the critter touches the pan, when it comes out of the pancake right here.
+function Effects.burst(event: any, pos: Vector3, reduced: boolean, land: number?)
 	local prize=event.Reveal
-	local perfect=event.Quality=="Perfect"
 	local color=Color3.fromHex(if prize then rarityColors[prize.Rarity] or "ffdc71" else "64565a")
 	local weight=if prize then impact[prize.Size] or 1 else 1
-	Audio.hit(event.Station,if perfect then "Good" else event.Quality,(if prize then notes[prize.Rarity] or 1 else 1)/math.sqrt(weight))
-	local at=socket(event.Station,event.Station.CFrame:PointToObjectSpace(pos))
-	at.Name="FlipReveal"
-	Debris:AddItem(at,1.1)
-	local special=prize and (prize.Rarity=="Rare" or prize.Rarity=="Mythic" or prize.Rarity=="Secret")
+	local tier=if prize then tiers[prize.Rarity] or 1 else 0
+	local mine=event.UserId==Players.LocalPlayer.UserId
+	Audio.hit(event.Station,if prize then "Good" else "Burnt",1/math.sqrt(weight),false,if prize then .7 else 1)
+	if prize then
+		for i,note in CHORDS[tier] do
+			task.delay((i-1)*.08,Audio.hit,event.Station,"Note",SCALE[note],mine)
+		end
+		if tier>=4 then Audio.hit(event.Station,"Pan",.5) end
+		if land and not reduced then task.delay(land,Audio.hit,event.Station,"Pan",.95/weight,false,.55) end
+	end
+	-- Outside the map, or the dark reveal background would tint the effects too.
+	local stage=Instance.new("Part")
+	stage.Name,stage.Transparency,stage.Size="FlipReveal",1,Vector3.one*.1
+	stage.Anchored,stage.CanCollide,stage.CanTouch,stage.CanQuery,stage.CastShadow=true,false,false,false,false
+	stage.CFrame=CFrame.new(pos)
+	stage.Parent=workspace
+	Debris:AddItem(stage,1.1)
+	local at=socket(stage,Vector3.zero)
 	-- On phones the banner lands on the critter's head, so SkyCamera's card carries the rarity instead.
 	local view=workspace.CurrentCamera.ViewportSize
 	local phone=view.Y<500 or view.X<490
-	if special and not phone and event.UserId==Players.LocalPlayer.UserId then
+	if tier>=3 and not phone and mine then
 		accent(string.upper(prize.Rarity).."  -  "..prize.Id,color,true,reduced)
 	end
 	if reduced then return end
-	if prize then
-		local base=socket(event.Station,event.Station.CFrame:PointToObjectSpace(pos-Vector3.yAxis*1.14))
-		Debris:AddItem(base,.55)
-		poof(base,weight)
+	if not prize then
+		local smoke=Instance.new("ParticleEmitter")
+		smoke.Name,smoke.Rate="Burst",0
+		smoke.Texture="rbxasset://textures/particles/smoke_main.dds"
+		smoke.Color=ColorSequence.new(color)
+		smoke.Lifetime,smoke.Speed=NumberRange.new(.33,.8),NumberRange.new(1.7,4)
+		smoke.SpreadAngle,smoke.Acceleration=Vector2.new(36,36),Vector3.yAxis*4
+		smoke.Size,smoke.Transparency=NumberSequence.new(.96,3.2),NumberSequence.new(.23,1)
+		smoke.RotSpeed=NumberRange.new(-120,120)
+		smoke.Parent=at
+		smoke:Emit(9)
+		return
 	end
-	if special then confetti(at,color) end
-	local fx=Instance.new("ParticleEmitter")
-	fx.Name,fx.Rate="Burst",0
-	fx.Texture="rbxasset://textures/particles/"..(if prize then "sparkles_main.dds" else "smoke_main.dds")
-	fx.Color=ColorSequence.new(color)
-	fx.Lifetime=NumberRange.new(.33,if prize then .55 else .8)
-	fx.LightEmission=if prize then .72 else 0
-	fx.Speed=if perfect then NumberRange.new(7,13) elseif prize then NumberRange.new(3,6) else NumberRange.new(1.7,4)
-	fx.SpreadAngle=if prize then Vector2.new(180,180) else Vector2.new(36,36)
-	fx.Acceleration=Vector3.yAxis*(if prize then -12 else 4)
-	fx.Size=if prize then NumberSequence.new(if perfect then 1.48 else .91,0) else NumberSequence.new(.96,3.2)
-	fx.Transparency=NumberSequence.new(if prize then 0 else .23,1)
-	fx.RotSpeed=NumberRange.new(-120,120)
-	fx.Parent=at
-	fx:Emit(math.round(weight*(if perfect then 16 elseif prize then 8 else 9)))
-	if special or perfect then flash(at,color,if special then 2.2 else 1) end
+	-- Common gets the pieces and a puff. Every rarity above adds one more thing.
+	local base=socket(stage,-Vector3.yAxis*1.3)
+	if land then shell(at,weight) end
+	task.delay(land or 0,function()
+		if base.Parent then poof(base,weight*.8) end
+	end)
+	local camera=workspace.CurrentCamera.CFrame.Position
+	local back=CFrame.lookAt(pos,camera)*CFrame.new(0,0,.6)
+	flash(at,color,1+tier*.4)
+	if tier>=2 then ring(at,back,color,2.4*weight) end
+	if tier>=3 then
+		rays(at,back,color:Lerp(Color3.new(),.25),1.9*weight) -- Neon brightens it back.
+		confetti(at,color)
+	end
+	-- The column starts above the head, so it never tints the face or hides behind the stall sign.
+	if tier>=4 then column(at,pos+Vector3.yAxis*(1.2+(weight-1)*2.9),color) end
 end
 
 -- A stationary arrival should still trace the ribbon even before the first step.

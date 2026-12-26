@@ -51,4 +51,11 @@
 
 - 2026-12-25 · Corral en lugar de torre. Félix eligió que los critters vivan en un corral de mascotas en su plot, en vez de apilarse en una torre de pancakes. Es solo presentación, sin cambios de economía, slots, precios ni guardado. Los nombres internos TowerService, TowerState y TowerToggle se conservan. Las pets quedan fuera del corral y un critter nuevo no entra solo, se equipa desde Pen.
 
+- 2026-12-25 · Skins de critters. Félix pidió que cada skin sea el mismo modelo con un filtro de color y efectos, sin repintar sus partes por separado. La muestra usa una copia gris de la malla teñida con Part.Color y un emisor de partículas por critter. Las mallas se congelan con CreateDataModelContentAsync porque las editables agotaban la memoria del cliente y dejaban a ButterBlob sin malla. Rainbow cambia de color en todo el cuerpo a la vez, por revisar con Félix.
+
 - 2026-12-26 · Entrada automática al corral. Félix aprobó que un critter ganado en un flip entre solo cuando hay una cama libre, al terminar el revelado. Reemplaza la parte de "un critter nuevo no entra solo" de la decisión del corral. Con el corral lleno se queda en la colección, como antes, y no saca a nadie. No cambia Syrup por critter, precios, camas, sorteo ni guardado. Si el jugador sale antes de que termine el revelado, el critter queda en la colección sin cama.
+
+- 2026-12-26 · Rainbow en franjas y Gold por tonos. Reemplaza el Rainbow de cuerpo completo: seis franjas que se recorren despacio. Félix no eligió, fue recomendación de Claude y se puede cambiar. Gold deja de ser un tinte plano porque salía café en critters oscuros y se perdía en la cama.
+- 2026-12-26 · Pruebas. Félix pidió probar solo en escritorio, sin celular, y con pocas pruebas salvo que él pida más.
+
+- 2026-12-26 · M08, transformación al aterrizar. Félix aprobó que el critter salga cuando el pancake cae en el sartén, no en el aire. Reemplaza la transformación en vuelo del 2026-12-25 y la parte de Clouds en la que el critter se formaba al final del descenso; el borde de crema se conserva. La tarjeta ya no nombra al critter antes de que salga. Cada rareza suma una nota y un efecto. Todo es del cliente: conserva sorteo, recompensas, duración del flip y cooldown.

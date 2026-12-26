@@ -74,7 +74,7 @@ local function present(event: any)
 	local finish=landing+Flip.REVEAL_TIME
 	local from=base.Position
 	local trail: Trail?=nil
-	local butter=piece("Pat",Vector3.new(.5,.18,.47),"fff49a",cake.CFrame*CFrame.new(.22,0,0),Enum.PartType.Block)
+	local butter=piece("Pat",Vector3.new(.18,.5,.47),"fff49a",cake.CFrame*CFrame.new(.22,0,0),Enum.PartType.Block)
 	local syrup=piece("Syrup",Vector3.new(.055,1.85,1.85),"ae4c0e",cake.CFrame*CFrame.new(.15,0,0),Enum.PartType.Cylinder)
 	cake.Material=Enum.Material.Sand
 	syrup.Material,syrup.Reflectance=Enum.Material.SmoothPlastic,.23
@@ -82,6 +82,9 @@ local function present(event: any)
 	local offsets={}
 	for i,mark in marks do offsets[i]=syrup.CFrame:ToObjectSpace(mark.CFrame) end
 	local morph: ((Vector3,Camera,number,number,boolean)->())?=nil
+	local wind: Attachment?=nil
+	local pulses,pulsed,hushed=0,0,false
+	local mine=event.UserId==player.UserId
 	local revealed,flying=false,false
 	local rise=if prize and not reduced then RISE else .5
 	local canCoat=prize~=nil and not reduced and event.Height>=CLOUD_FLOOR
@@ -95,6 +98,7 @@ local function present(event: any)
 		active[model],stops[model]=nil,nil
 		if director then director.clear() end
 		if rig then rig.clear() end
+		if wind then wind:Destroy() end
 		for _,part in hidden do
 			local cover=covered[part]
 			cover.count-=1
@@ -116,6 +120,7 @@ local function present(event: any)
 				if t>=launch then
 					flying=true
 					trail=Effects.launch(cake,event,reduced)
+					if prize and mine and not reduced and event.Height>=Flip.SKY[2].Floor then wind=Effects.wind(station) end
 				end
 			end
 			-- clock runs evenly and times the morph. u is the position on the arc, with the peak at .5.
@@ -128,6 +133,19 @@ local function present(event: any)
 			if prize and (not reduced or after>=0) then
 				pos+=Vector3.yAxis*1.32*math.clamp((clock-.84)/.16,0,1)
 			end
+			if wind then
+				if u<.42 then
+					wind.WorldCFrame=CFrame.new(pos+Vector3.yAxis*3.5)
+				else
+					wind:Destroy()
+					wind=nil
+				end
+			end
+			-- Rare and better: the ambience steps back just before the critter comes out.
+			if prize and mine and not hushed and after>=-.2 and after<0 and Effects.isRare(prize.Rarity) then
+				hushed=true
+				Effects.hush()
+			end
 			if director then director.frame(t,u,pos,h,after) end
 			if not prize and after>=0 and not revealed then
 				revealed=true
@@ -137,16 +155,26 @@ local function present(event: any)
 				revealed=true
 				cake.Transparency,butter.Transparency,syrup.Transparency=1,1,1
 				if trail then trail.Enabled=false end
-				Effects.burst(event,pos,reduced)
+				Effects.burst(event,pos,reduced,Morph.LAND)
 				model:SetAttribute("Reveal",prize.Id)
 				model:SetAttribute("Rarity",prize.Rarity)
 				model:SetAttribute("Skin",prize.Skin)
 			end
-			if prize and (revealed or (clock>=.27 and not reduced)) then
+			if prize and (revealed or (clock>=rise and not reduced)) then
 				-- Keep the hidden rig out of the pan pickup and launch pivots.
-				local draw=morph or Morph(prize,piece,cake,butter,syrup,canCoat)
+				local share=math.clamp((clock-rise)/(1-rise),0,1)
+				if not morph then
+					pulses=Morph.pulses(duration*(1-rise))
+					cake.Size=Vector3.new(.28,2.1,2.1)
+				end
+				local draw=morph or Morph.new(prize,cake,butter,syrup,pulses)
 				morph=draw
-				draw(pos,camera,clock,after,reduced)
+				draw(pos,camera,share,after,reduced)
+				local step=Morph.step(share,pulses)
+				if step>pulsed and after<0 then
+					pulsed=step
+					Effects.pulse(event,step)
+				end
 				for i,mark in marks do
 					mark.Transparency=syrup.Transparency
 					mark.CFrame=syrup.CFrame*offsets[i]
@@ -155,6 +183,11 @@ local function present(event: any)
 				local spins=math.clamp(math.ceil(event.Height/35),1,5)
 				local rotation=if u==0 or u==1 then held.Rotation else CFrame.Angles(if reduced then 0 else u*math.pi*2*spins,0,0)
 				model:PivotTo(CFrame.new(pos)*rotation*CFrame.Angles(0,0,math.pi/2))
+				if flying and prize and not reduced then
+					-- Stretch off the pan, then settle back to a flat disk.
+					local kick=math.exp(-(t-launch)*11)*math.cos((t-launch)*24)
+					cake.Size=Vector3.new(.28*(1+.9*kick),2.1*(1-.14*kick),2.1*(1-.14*kick))
+				end
 			end
 			if canCoat and flying then
 				-- Place the tuft at the point where the pancake crosses the Clouds floor.
