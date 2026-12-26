@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local GuiService = game:GetService("GuiService")
 local Flip=require(RS:WaitForChild("Shared"):WaitForChild("FlipContract"))
 local remotes=Flip.GetRemotes()
+local Details=require(script.Parent:WaitForChild("MarketDetails"))
 local Effects=require(script.Parent:WaitForChild("FlipEffects"))
 local cleanupAmbience=require(script.Parent:WaitForChild("MarketAmbience"))(workspace:WaitForChild("M06Blockout"))
 local Players=game:GetService("Players")
@@ -14,6 +15,8 @@ local stops: {[Model]: ()->()}={}
 local covered: {[BasePart]: {count: number, original: number}}={}
 local active: {[Model]: boolean} = {}
 local Morph=require(script.Parent:WaitForChild("CritterMorph"))
+-- Share of the flight spent climbing. The fall takes the rest, so total time and cooldown stay the same.
+local RISE=.64
 local CLOUD_FLOOR=Flip.SKY[3].Floor
 local CLOUD_TUFTS={
 	{offset=Vector3.new(2.62,.05,-.32),size=Vector3.new(3.55,3.1,3.0)},
@@ -75,8 +78,12 @@ local function present(event: any)
 	local syrup=piece("Syrup",Vector3.new(.055,1.85,1.85),"ae4c0e",cake.CFrame*CFrame.new(.15,0,0),Enum.PartType.Cylinder)
 	cake.Material=Enum.Material.Sand
 	syrup.Material,syrup.Reflectance=Enum.Material.SmoothPlastic,.23
+	local marks=if prize then Details.toast(model,syrup) else {}
+	local offsets={}
+	for i,mark in marks do offsets[i]=syrup.CFrame:ToObjectSpace(mark.CFrame) end
 	local morph: ((Vector3,Camera,number,number,boolean)->())?=nil
 	local revealed,flying=false,false
+	local rise=if prize and not reduced then RISE else .5
 	local canCoat=prize~=nil and not reduced and event.Height>=CLOUD_FLOOR
 	local cloudContact=if canCoat then .5-.5*math.sqrt(1-CLOUD_FLOOR/event.Height) else math.huge
 	local cloudParts: {Part}={}
@@ -111,13 +118,15 @@ local function present(event: any)
 					trail=Effects.launch(cake,event,reduced)
 				end
 			end
-			local u=math.clamp((t-launch)/duration,0,1)
+			-- clock runs evenly and times the morph. u is the position on the arc, with the peak at .5.
+			local clock=math.clamp((t-launch)/duration,0,1)
+			local u=if clock<rise then .5*clock/rise else .5+.5*(clock-rise)/(1-rise)
 			if trail and u>.5 then trail.Enabled=false end
 			local h=event.Height*4*u*(1-u)
 			local visualHeight=if reduced then math.min(3,event.Height)*4*u*(1-u) else h
 			local pos=from:Lerp(held.Position,u)+Vector3.yAxis*visualHeight
 			if prize and (not reduced or after>=0) then
-				pos+=Vector3.yAxis*1.32*math.clamp((u-.84)/.16,0,1)
+				pos+=Vector3.yAxis*1.32*math.clamp((clock-.84)/.16,0,1)
 			end
 			if director then director.frame(t,u,pos,h,after) end
 			if not prize and after>=0 and not revealed then
@@ -133,11 +142,15 @@ local function present(event: any)
 				model:SetAttribute("Rarity",prize.Rarity)
 				model:SetAttribute("Skin",prize.Skin)
 			end
-			if prize and (revealed or (u>=.27 and not reduced)) then
+			if prize and (revealed or (clock>=.27 and not reduced)) then
 				-- Keep the hidden rig out of the pan pickup and launch pivots.
 				local draw=morph or Morph(prize,piece,cake,butter,syrup,canCoat)
 				morph=draw
-				draw(pos,camera,u,after,reduced)
+				draw(pos,camera,clock,after,reduced)
+				for i,mark in marks do
+					mark.Transparency=syrup.Transparency
+					mark.CFrame=syrup.CFrame*offsets[i]
+				end
 			else
 				local spins=math.clamp(math.ceil(event.Height/35),1,5)
 				local rotation=if u==0 or u==1 then held.Rotation else CFrame.Angles(if reduced then 0 else u*math.pi*2*spins,0,0)
@@ -146,7 +159,7 @@ local function present(event: any)
 			if canCoat and flying then
 				-- Place the tuft at the point where the pancake crosses the Clouds floor.
 				local contact=from:Lerp(held.Position,cloudContact)+Vector3.yAxis*CLOUD_FLOOR
-				local sinceContact=(u-cloudContact)*duration
+				local sinceContact=(clock-cloudContact*2*rise)*duration
 				if sinceContact<=.52 and owner==player then
 					local brush=CFrame.new(contact)*brushRotation
 					local drift=math.max(0,sinceContact)
@@ -154,12 +167,18 @@ local function present(event: any)
 						local puff=cloudParts[i]
 						if not puff then
 							puff=piece("CreamCloud",tuft.size,"fff3dd",brush,Enum.PartType.Ball)
+							puff.Shape=Enum.PartType.Block
+							puff.Size=tuft.size*Vector3.new(1,.84,1)
+							local mesh=Instance.new("SpecialMesh")
+							mesh.MeshType=Enum.MeshType.Sphere
+							mesh.Parent=puff
 							puff.CastShadow=false
 							cloudParts[i]=puff
 						end
 						local offset=tuft.offset+Vector3.new(drift*(2+i*.36),-drift*1.1,0)
 						puff.CFrame=brush*CFrame.new(offset)
-						puff.Transparency=.06+.94*math.clamp((sinceContact-.16)/.36,0,1)
+						local baseAlpha=.035*i
+						puff.Transparency=baseAlpha+(1-baseAlpha)*math.clamp((sinceContact-.16)/.36,0,1)
 					end
 				elseif #cloudParts>0 then
 					for _,puff in cloudParts do puff:Destroy() end
@@ -192,9 +211,11 @@ local function present(event: any)
 	clear()
 	if not ok then warn("Flip presentation: ",err) end
 end
+local travel=Effects.watchTravel()
 local connection = remotes.FlipPresentation.OnClientEvent:Connect(present)
 script.Destroying:Once(function()
 	connection:Disconnect()
+	travel:Disconnect()
 	for _,stop in stops do stop() end
 	cleanupAmbience()
 end)

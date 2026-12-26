@@ -73,3 +73,19 @@ Status DOING. The Studio sample now covers all four species with the HUD on. Ber
 
 ### M08 · Roce con la nube
 La muestra de 24 y 69 studs en Studio confirmó el roce y la cobertura visible durante la caída en el tiro alto, la ausencia de cobertura en el bajo y la restauración de cámara en ambos. Se retiraron los tejados flotantes de la escenografía. [Plan y comparación sin HUD](CLOUD-TRANSITION.md).
+
+### M08/M10 · Detalle visual · 2026-12-25
+En curso, revisión local. Los cuatro modelos de vuelo y revelado tienen rasgos y accesorios propios. Breakfast incorpora acabados en los puestos y la plancha. Las nubes del mercado y del vuelo tienen perfiles distintos. Perfect, el aterrizaje y los premios raros usan los datos del evento existente. El viaje a Breakfast activa y retira la estela al recibir la confirmación.
+
+Studio en PC, HUD persistente oculto. Comparación de dos eventos controlados de presentación con BerryBear normal a 24 studs y BaconDragon Large Diamond a 69, sin otorgar premios. La cámara recuperó Custom y FOV 70 en ambos. Se verificó un viaje real y la carga del clip Perfect. Los vídeos son mudos. El último ajuste de nubes del horizonte se revisó aislado en el cliente y se incluyó después en el build de Rojo. Evidencia local en build/Critters-150.png, Mercado.jpg, Efectos.jpg y Comparacion-Flip.mp4. Build local DetailPass-Final.rbxlx. Pendientes móvil y rendimiento con varios jugadores.
+
+### M09 · ButterBlob · 2026-12-25
+Muestra local para revisión. En el vuelo y revelado, src/client/ButterBlob.luau aporta 1,096 triángulos de cuerpo, 1,615 de detalles y 144 de ojos. Studio PC confirmó 2,855 en el tiro controlado de 24 studs. Cámara a 8.74 studs y FOV 62 al contacto en ambas tomas. Comparación del lanzamiento en build/Butter-Camera.jpg y silueta a 150 px en build/Butter-150.png. El GLB en build/ButterBlob.glb se comprobó por estructura e índices. Sin publicación. Antes de distribuir, revisar permisos de Mesh / Image APIs y memoria en móvil o importar la malla estática.
+
+### M08/M10 · Arte de plaza, mercado y cielo · 2026-12-25
+Pase local en revisión. Comparación de los scripts de los builds ButterChef y MarketWorld. Cambiaron únicamente MarketAmbience, MapFinishes, SkyCamera y SkyScenery. Studio PC confirmó las dimensiones y posiciones de 22 referencias (isla, plaza, ocho plots, tres pisos y nueve planchas). Las 3,704 piezas añadidas en MarketFinishes están ancladas, sin colisión, contacto ni consultas. Incluyen 21 componentes de vidrio y 75 acentos Neon. El cielo temporal y su corrección de color se retiraron al terminar. Falta medir el coste en móvil.
+Evidencia local en build/Mapa-Comparador.html (18 pares a cámara fija, sin HUD), Map-Plaza.jpg, Map-Breakfast.jpg, Map-North.jpg, Map-Districts.jpg y Map-Sky.jpg. Las cinco vistas en altura usan la cámara de presentación a alturas controladas. El charco circular puede cambiar de lugar entre sesiones. Build local MarketWorld.rbxlx, sin publicar.
+
+### M08 · Lectura del premio en el flip · 2026-12-25
+En curso, en revisión. La tarjeta inferior nombra critter y rareza en cuanto se lee la forma. La subida ocupa el 64% del vuelo y la caída el 36%, con FlightTime y cooldown iguales. En Rare, Mythic y Secret se oscurecen mapa y cielo detrás del critter. En teléfono no sale el banner de rareza y en PC quedó por encima de la corona.
+Studio con eventos controlados en Mint 02, sin otorgar premios: 15, 24, 69, 154 y Burnt en iPhone 7 simulado horizontal, vertical (orientación forzada solo en la copia de prueba) y PC, 154 con zona DessertBar y tamaño Abyssal. Movimiento reducido se forzó por código en la copia. Cámara de vuelta en Custom y FOV 70, sin restos de RevealShade, SkyMeter ni FlipArc. Solo el aviso de ProfileStore. Evidencia en build/reveal-pass. Pendientes teléfono real y su rendimiento con la sombra, tablet, planchas de casa, Secret, varios jugadores y revisión humana del diff.
