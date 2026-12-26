@@ -64,7 +64,7 @@ function World.Build(root: Model): ()
 		end
 		for _,x in {17,27,39,52,74,95} do
 			place(art,"Tree",CFrame.new(x*side,-.45,if x==52 then -8 else -10-x%9),colors[1+x%3],1.4+x%3*.37)
-			place(art,"Tree",CFrame.new(x*side,-.45,if x==52 then 9 else 13+x%7),colors[1+x%3],1.7)
+			place(art,"Tree",CFrame.new(x*side,-.45,if x==52 then 9 elseif x==74 then 11 else 13+x%7),colors[1+x%3],1.7)
 		end
 		for i=1,5 do
 			place(art,"Cloud",CFrame.new(side*(i*37-12),37+i%3*9,-156+i%2*14),nil,1+i%2*.55)

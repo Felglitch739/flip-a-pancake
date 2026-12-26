@@ -49,7 +49,7 @@ RebirthContract.RESET_SUMMARY = {
 	"Pay cost only. Force resets. Pan & batter fall to last +5 milestone.",
 }
 RebirthContract.KEEP_SUMMARY = {
-	"Keep gear, griddle, gym, pets, tower, slots and zones.",
+	"Keep gear, griddle, gym, pets, pen critters, slots and zones.",
 }
 
 function RebirthContract.GetTier(tier: number): RebirthTierDef?

@@ -15,6 +15,7 @@ local activePortal: string?
 local sentAt = -math.huge
 local feedback: string?
 local feedbackUntil = 0
+local goingHome = false
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "ZoneGui"
@@ -83,6 +84,25 @@ local function refresh()
 	button.BackgroundColor3 = if available then Color3.fromRGB(112, 67, 44) else Color3.fromRGB(84, 77, 70)
 end
 
+-- The server moves the character. Once it arrives, turn the camera behind it, toward the pen.
+local function facePen(plotIndex: number)
+	local pen = (ZoneContract.GetPlotFrame(plotIndex) * ZoneContract.PLOT_TOWER_OFFSET).Position
+	local deadline = os.clock() + 1.5
+	repeat
+		local character = player.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		local camera = workspace.CurrentCamera
+		if root and root:IsA("BasePart") and camera and (root.Position - pen).Magnitude < 20 then
+			if camera.CameraType == Enum.CameraType.Custom then
+				local ahead = (pen - root.Position) * Vector3.new(1, 0, 1)
+				camera.CFrame = CFrame.lookAt(root.Position - ahead.Unit * 12 + Vector3.yAxis * 6, root.Position)
+			end
+			return
+		end
+		task.wait()
+	until os.clock() > deadline
+end
+
 local reasons: { [string]: string } = {
 	ZoneLocked = "Zone locked",
 	TooFarFromPad = "Move closer to the pad",
@@ -93,6 +113,10 @@ local reasons: { [string]: string } = {
 
 table.insert(connections, remotes.ZoneState.OnClientEvent:Connect(function(update: ZoneContract.State)
 	state = update
+	if update.Accepted ~= nil then
+		if update.Accepted and goingHome and update.PlotIndex then task.spawn(facePen, update.PlotIndex) end
+		goingHome = false
+	end
 	if update.Accepted == false and update.Reason then
 		feedback = reasons[update.Reason] or "Travel unavailable"
 		feedbackUntil = os.clock() + 1.25
@@ -104,6 +128,7 @@ table.insert(connections, button.Activated:Connect(function()
 	local now = os.clock()
 	if not portalId or now - sentAt < 0.25 then return end
 	sentAt = now
+	goingHome = ZoneContract.PORTALS[portalId].Destination == "Home"
 	remotes.ZoneTeleportIntent:FireServer({ Action = "Teleport", PortalId = portalId })
 end))
 local elapsed = 0

@@ -91,7 +91,7 @@ local function onPlayerJoined(player: Player, remotes: TowerContract.Remotes)
 			if profile then
 				local award = TowerService.ApplyOfflineIncome(player, profile)
 				local state = buildState(profile.Data, true, nil, award)
-				TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped)
+				TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped, state.MaxSlots)
 				remotes.TowerState:FireClient(player, state)
 				return
 			end
@@ -109,7 +109,7 @@ function TowerService.Init(): ()
 			lastSync[player] = os.clock()
 		end
 		local state = TowerService.ProcessEquipIntent(player, rawPayload)
-		if state.Accepted then TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped) end
+		if state.Accepted then TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped, state.MaxSlots) end
 		remotes.TowerState:FireClient(player, state)
 	end))
 	table.insert(connections, Players.PlayerAdded:Connect(function(player: Player) onPlayerJoined(player, remotes) end))
@@ -127,7 +127,7 @@ function TowerService.Init(): ()
 				local profile = DataService.GetProfile(player)
 				if not (sessionApplied[player] and profile) then continue end
 				local state = buildState(profile.Data)
-				TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped)
+				TowerRenderer.Sync(player, ZoneService.GetPlot(player), state.Equipped, state.MaxSlots)
 				player:SetAttribute("RebirthCount", profile.Data.Rebirth)
 				player:SetAttribute("Strength", profile.Data.Force)
 				if state.SyrupPerSec <= 0 and player:GetAttribute("Balance") == state.Syrup then continue end

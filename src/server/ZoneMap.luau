@@ -16,6 +16,7 @@ local GREEN = Color3.fromRGB(140, 212, 83)
 local PLOT = Color3.fromRGB(138, 202, 85)
 local GRIDDLE = Color3.fromRGB(76, 62, 59)
 local PAD = Color3.fromRGB(246, 119, 89)
+local STRAW = Color3.fromRGB(233, 208, 143)
 
 local function block(
 	parent: Instance, name: string, size: Vector3, frame: CFrame, color: Color3, solid: boolean?
@@ -117,7 +118,7 @@ function ZoneMap.Build(): Map
 			frame - Vector3.yAxis * 0.25, PLOT)
 		path(model, "PlotPath" .. index, frame.Position.Unit * 16, (frame * CFrame.new(0, 0, -12)).Position, 4)
 		local towerFrame = frame * ZoneContract.PLOT_TOWER_OFFSET
-		slab(plot, "TowerBase", towerFrame.Position + Vector3.yAxis * 0.1, 8, 8, CREAM)
+		block(plot, "PenFloor", Vector3.new(22.4, 0.1, 9.9), towerFrame * CFrame.new(0, 0.05, -0.55), STRAW, false)
 		anchor(plot, "TowerAnchor", towerFrame)
 		local trainingFrame = frame * ZoneContract.PLOT_TRAINING_OFFSET
 		block(plot, "TrainingMat", Vector3.new(5, 0.2, 5), trainingFrame + Vector3.yAxis * 0.1, Color3.fromRGB(132, 234, 186))

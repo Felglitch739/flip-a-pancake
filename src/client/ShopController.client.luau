@@ -150,7 +150,7 @@ local function updateShopUI(state: ShopContract.ShopStatePayload)
 	upgrade(plateBtn, "Griddle", "Griddle · Rarity")
 	upgrade(batterBtn, "Batter", "Batter · Mutation")
 	upgrade(trainingBtn, "Training", "Gym · Force")
-	upgrade(slotsBtn, "Slots", "Tower slots")
+	upgrade(slotsBtn, "Slots", "Pen slots")
 	trainForceBtn.Text = string.format("Train at home   +%.3f Force", ShopContract.GetForceGain(latestUpgrades.Training))
 	for category, items in P.Catalog do
 		for _, item in items do

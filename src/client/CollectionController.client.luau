@@ -6,7 +6,7 @@ local remotes = Tower.GetRemotes()
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn = "CollectionGui", false
 local toggle = Instance.new("TextButton")
-toggle.Name, toggle.Text = "TowerToggle", "Tower"
+toggle.Name, toggle.Text = "TowerToggle", "Pen"
 toggle.Parent = gui
 local panel = Instance.new("Frame")
 panel.Name, panel.Visible = "CollectionPanel", false
@@ -33,8 +33,8 @@ local function draw(state: Tower.TowerStatePayload)
 	local equipped: {[string]: boolean} = {}
 	for _, layer in state.Equipped do equipped[layer.Uid] = true end
 	for _, row in list:GetChildren() do if row:IsA("TextButton") then row:Destroy() end end
-	header.Text = if not next(owned) then "Flip to find your first critter!" elseif state.Reason == "SlotsFull" then "Tower full · remove one first"
-		else string.format("Your tower   %d / %d", #state.Equipped, state.MaxSlots)
+	header.Text = if not next(owned) then "Flip to find your first critter!" elseif state.Reason == "SlotsFull" then "Pen full · remove one first"
+		else string.format("Your pen   %d / %d", #state.Equipped, state.MaxSlots)
 	for uid, critter in owned do
 		local on = equipped[uid]
 		local row = Instance.new("TextButton")
@@ -54,7 +54,7 @@ local function draw(state: Tower.TowerStatePayload)
 end
 toggle.Activated:Connect(function()
 	panel.Visible = not panel.Visible
-	toggle.Text = if panel.Visible then "Close" else "Tower"
+	toggle.Text = if panel.Visible then "Close" else "Pen"
 	if panel.Visible then remotes.TowerEquipIntent:FireServer({Action = "Sync"}) end
 end)
 local connection = remotes.TowerState.OnClientEvent:Connect(draw)

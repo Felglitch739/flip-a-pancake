@@ -55,12 +55,11 @@ function Art.icon(parent: GuiObject, name: string): Frame
 			shape(20+8*s,20,4,6,"412022")
 			shape(20+12*s,25,5,3,"fa7758")
 		end
-	elseif name=="Tower" then
-		for j=0,2 do shape(20,30-j*8,34,13,"f4a339",0,2) end
-		shape(20,12,32,10,"ba5315")
-		shape(20,10,13,7,"fff282",-14,1.2,2)
-		for _,s in {-1,1} do shape(20+8*s,21,4,5,"482233") end
-		shape(20,23,4,3,"482233")
+	elseif name=="Pen" then
+		shape(20,17,25,25,"ffcc58",0,2)
+		for _,s in {-1,1} do shape(20+5*s,14,4,6,"412022") end
+		for i=-1,1 do shape(20+13*i,28,6,19,"c8743a",0,1.5,3) end
+		shape(20,28,37,5,"eba15c",0,1.5,2)
 	elseif name=="Rebirth" then
 		shape(20,20,31,31,"9a58dc",0,2)
 		shape(20,20,25,25,"ffc94d",45,1.7,5)

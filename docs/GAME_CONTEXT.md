@@ -3,7 +3,7 @@
 ## Loop (30 seconds)
 Stand at griddle -> timing bar sweeps -> tap to flip ->
 Perfect / Good / Burnt -> critter chance (Perfect = rare boost) ->
-critter joins your pancake tower -> tower generates Syrup/sec,
+critter joins your collection -> critters in your home pen generate Syrup/sec,
 including offline -> spend Syrup on pans, batter, slots, training and flour bags ->
 equip companion pets to improve stats -> rebirth at 25,000 Syrup (first rebirth) ->
 visit Breakfast, Brunch and Dessert Bar in the same map (see MAP_SPEC.md).
@@ -11,7 +11,7 @@ visit Breakfast, Brunch and Dessert Bar in the same map (see MAP_SPEC.md).
 ## MVP scope (nothing beyond this until it ships)
 - 1 currency: Syrup. 12 critters planned, plus the Secret entry (exact roster TODO); seven base rarity tiers below.
 - Critter slots: start with 3 equipped, upgradeable — 3 is the start, NOT the cap.
-  Tower / plate slots grow with upgrades (target: up to 8 equipped in MVP).
+  Pen slots grow with upgrades (target: up to 8 equipped in MVP).
 - 3 pans, 3 batters (multipliers). First rebirth unlocks Brunch. Second rebirth for Dessert Bar is proposed (confirm). Leaderboard.
 - Strength training: train Force with dumbbells,
   upgrade the training area (dumbbell -> bar -> machine). Force widens the
@@ -38,8 +38,8 @@ A critter roll has 3 independent layers. Total value = base x size x skin.
 
 ## Critters and companion pets (distinct collections)
 
-- **Critters:** earned by flipping pancakes. They remain in the home plot's tower and generate Syrup/sec, including offline. Equipped slots start at 3 and can increase to 8 through upgrades. New critters are granted to inventory at the plot; automatic equip when a slot is free is TODO.
-- **Companion pets:** obtained by opening flour bags bought with Syrup. Pets follow the player and grant stat bonuses. Pet inventory/equipped slots are independent of the tower's critter inventory/equipped slots.
+- **Critters:** earned by flipping pancakes. They live in the home plot's pen while equipped and generate Syrup/sec, including offline. Equipped slots start at 3 and can increase to 8 through upgrades. New critters are granted to inventory at the plot; automatic equip when a slot is free is TODO.
+- **Companion pets:** obtained by opening flour bags bought with Syrup. Pets follow the player and grant stat bonuses. Pet inventory/equipped slots are independent of the pen's critter inventory/equipped slots.
 - Pets can have several attributes, with different strengths per species: Luck, Force/training and Syrup income. Aggregate bonuses add across equipped pets; exact stat definitions, coefficients, caps and interaction with pan/batter bonuses are TODO. Timing is a possible additional effect, subject to balance.
 - Equip 3 pets for free, with up to 5 additional Robux-purchased slots, maximum 8 equipped pets. Paid slot pricing is provisional: begin at 99 Robux and increase by approximately 1.75x each successive slot (example tiers: 99, 173, 303, 531, 929). Actual products, rounding and prices require balance approval before implementation.
 - Fusion consumes five identical pets of the same species and evolution to create one pet of the next evolution. Initial proposed evolution ladder is Normal -> Golden -> Rainbow (a Rainbow requires 25 Normal equivalents). Evolution bonuses and pet catalog/odds are TODO. Server validates ownership, matching evolution, consumption and grant.

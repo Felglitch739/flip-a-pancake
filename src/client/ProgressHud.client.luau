@@ -77,7 +77,7 @@ local function bind(name: string, toggle: string, panel: string, right: boolean,
 	style(btn,color)
 	local inset=Instance.new("UIPadding")
 	inset.PaddingBottom,inset.Parent=UDim.new(0,7),btn
-	local icon=Art.icon(btn,({"Gear","Pets","Tower","Rebirth"})[#buttons+1])
+	local icon=Art.icon(btn,({"Gear","Pets","Pen","Rebirth"})[#buttons+1])
 	icon.Position=UDim2.new(.5,0,0,24)
 	local scale=Instance.new("UIScale")
 	scale.Parent=icon

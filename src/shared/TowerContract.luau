@@ -18,6 +18,7 @@ TowerContract.REMOTES_FOLDER_NAME = "Remotes"
 TowerContract.REMOTE_NAMES = { "TowerEquipIntent", "TowerState", "PuddleClaimIntent", "PuddleState" }
 TowerContract.MIN_SLOTS = 3
 TowerContract.MAX_SLOTS = 8
+TowerContract.PEN_BED_TAG = "CritterPenBed"
 TowerContract.OFFLINE_CAP_SECONDS = 28800 -- 8 hours (GAME_CONTEXT.md)
 TowerContract.INCOME_TICK_SECONDS = 1 -- TODO: finalize income tick cadence
 TowerContract.PUDDLE_LIFETIME_SECONDS = 60

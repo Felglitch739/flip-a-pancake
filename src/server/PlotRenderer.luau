@@ -60,23 +60,22 @@ function PlotRenderer.Sync(plot: Model, player: Player, data: any): ()
 	local station = anchor.CFrame - Vector3.yAxis
 	local root = Instance.new("Model")
 	root.Name = "Kitchen"
-	place(root,"Garden",frame)
+	for _,piece in place(root,"Garden",frame):GetChildren() do
+		if piece.Name=="Leaf" then piece:Destroy() end -- Back bushes grew over the pen beds.
+	end
 	local front=frame*A(0,math.pi,0)
 	local gymColor=({"53dcb9","49bcff","c998ff","ffcb45"})[gym+1]
-	Kit.board(root, front*C(-7,3.3,-.7),"GYM  "..tostring(gym+1),4.8,gymColor)
-	local tower=front*C(0,0,-7)
-	for i,hex in {"aa5738","ffbc38","fff1ad"} do
-		local d=10.2-i*.43
-		part(root,"Plinth",tower*C(0,.06*i,0)*A(0,0,math.pi/2),V(.09,d,d),hex,Enum.PartType.Cylinder)
-	end
+	-- Tall station boards on the side fences, turned to the entrance: they clear the pen and the phone HUD buttons.
+	Kit.board(root,frame*C(11.2,6.3,-1)*A(0,-math.rad(140),0),"GYM  "..tostring(gym+1),4.8,gymColor)
+	Kit.board(root,frame*C(-11.2,6.3,-1)*A(0,math.rad(140),0),stove.."  "..tostring(u.Griddle // 5+1),5.8,"ffdda1")
 	for _,s in {-1,1} do
-		local post=tower*C(4.7*s,0,-1.8)
-		part(root,"Timber",post*C(0,1.95,0),V(.24,4,.24),"a8502e")
-		part(root,"Topper",post*C(0,4.1,0),V(.55,.55,.55),"ffce4c",Enum.PartType.Ball)
-		part(root,"Flag",post*C(.82*s,3.35,0),V(1.63,1.07,.16),if r==0 then "ff6848" else "b77bff")
+		part(root,"Timber",frame*C(s*11.2,1.5,-1)*A(0,-s*math.rad(140),0)*C(0,0,-.12),V(.38,3,.45),"994728")
+		-- Low pen front with an open entrance. The Garden fence closes the other sides.
+		for i=0,4 do part(root,"Timber",frame*C(s*(2.1+i*2.3),.6,1.45),V(.42,1.2,.42),"a8502e") end
+		for _,y in {.4,.9} do part(root,"Timber",frame*C(s*6.7,y,1.45),V(9.6,.2,.22),"eba15c") end
+		part(root,"Topper",frame*C(s*2.1,1.4,1.45),V(.6,.6,.6),if r==0 then "ffce4c" else "b77bff",Enum.PartType.Ball)
 		if r>0 then Kit.place(root,"Shrub",front*C(s*5,0,9),nil,.78) end
 	end
-	Kit.board(root,front*C(7,3.27,-1.1),stove.."  "..tostring(u.Griddle // 5+1),5.8,"ffdda1")
 	place(root,"Gym" .. gym,(plot:FindFirstChild("TrainingAnchor") :: BasePart).CFrame)
 	local enamel = if stove=="Menta" then "21b9a1" elseif stove=="Uva" then "8345ce" else "ed3834"
 	place(root,"Stove",station,{Enamel=enamel,Trim=if u.Griddle==15 then "ffb522" else "fff0c7"})
@@ -107,11 +106,11 @@ function PlotRenderer.Sync(plot: Model, player: Player, data: any): ()
 	if u.Griddle==15 then place(root,"Master",station*CFrame.new(-.75,.92,-1.82)) end
 	if u.Pan==15 then place(root,"Master",station*CFrame.new(2.6,1.8,-.22)) end
 	if r>=1 then
-		for _,side in {-1,1} do place(root,"Tree",frame*CFrame.new(side*9,0,9)) end
+		for _,side in {-1,1} do place(root,"Tree",frame*CFrame.new(side*9,-.5,14.3)) end
 	end
 	if r>=2 then
 		local hue = Color3.fromHSV((r*.083)%1,.67,1):ToHex()
-		local canopy = place(root,"Banner",frame*CFrame.new(0,0,10.5))
+		local canopy = place(root,"Banner",frame*CFrame.new(0,0,11.1))
 		for _, stripe in canopy:GetChildren() do
 			if stripe.Name=="Awning" and stripe:IsA("BasePart") and stripe.Color.G<.5 then stripe.Color=Color3.fromHex(hue) end
 		end
