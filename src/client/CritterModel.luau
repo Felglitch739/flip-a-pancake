@@ -1,6 +1,9 @@
 --!strict
--- Provisional critters for the pen, drawn with parts. M09 swaps in the Blender models here.
+-- Critters for the pen, drawn from their Blender meshes. The old parts stay as a fallback if mesh APIs are off.
 -- The front faces -Z and the origin sits at the feet.
+local AssetService = game:GetService("AssetService")
+local EncodingService = game:GetService("EncodingService")
+local CritterSkins = require(script.Parent:WaitForChild("CritterSkins"))
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 
 local BODY: { [string]: string } = {
@@ -20,10 +23,156 @@ local HALF_WIDTH = 1.4 -- Widest species (folded dragon wings) at scale 1.
 
 export type Critter = { Model: Model, Parts: { BasePart }, Offsets: { CFrame }, Scale: number, HalfWidth: number }
 
+-- Fit keeps an Abyssal inside its bed. Bands is the direction the rainbow runs, from first to last band.
+local SPECIES: { [string]: { Data: { Body: string, Eyes: string }, Fit: number, Bands: Vector3 } } = {
+	ButterBlob = { Data = require(script.Parent:WaitForChild("ButterBlobMesh")), Fit = 0.68, Bands = -Vector3.yAxis },
+	BerryBear = { Data = require(script.Parent:WaitForChild("BerryBearMesh")), Fit = 0.62, Bands = V(0, -0.5, 1).Unit },
+	BaconDragon = { Data = require(script.Parent:WaitForChild("BaconDragonMesh")), Fit = 0.55, Bands = V(0, -0.5, 1).Unit },
+	GoldenSyrupTitan = { Data = require(script.Parent:WaitForChild("GoldenSyrupTitanMesh")), Fit = 0.5, Bands = -Vector3.yAxis },
+}
+
+type Soup = { Points: { Vector3 }, Colors: { Color3 }, Lights: { number }, Triangles: { { number } } }
+type Piece = { Part: MeshPart, Center: Vector3, Size: Vector3 }
+-- Built once and cloned per critter. "Tint" is gray so a skin can color it.
+type Baked = { Color: Piece, Tint: Piece, Gold: Piece, Rainbow: { Piece }, Eyes: Piece, Half: number }
+
+local function decode(data: string): Soup
+	local raw = EncodingService:Base64Decode(buffer.fromstring(data))
+	local soup: Soup = { Points = {}, Colors = {}, Lights = {}, Triangles = {} }
+	local vertices, triangles = buffer.readu16(raw, 0), buffer.readu16(raw, 2)
+	for index = 0, vertices - 1 do
+		local at = 4 + index * 10
+		soup.Points[index + 1] = V(buffer.readi16(raw, at), buffer.readi16(raw, at + 2), buffer.readi16(raw, at + 4)) / 8000
+		soup.Colors[index + 1] = Color3.fromRGB(buffer.readu8(raw, at + 6), buffer.readu8(raw, at + 7), buffer.readu8(raw, at + 8))
+		soup.Lights[index + 1] = buffer.readu8(raw, at + 9) / 255
+	end
+	for index = 0, triangles - 1 do
+		local at = 4 + vertices * 10 + index * 6
+		soup.Triangles[index + 1] = { buffer.readu16(raw, at) + 1, buffer.readu16(raw, at + 2) + 1, buffer.readu16(raw, at + 4) + 1 }
+	end
+	return soup
+end
+
+-- Keeps the side of the mesh where point . normal <= limit, with a clean edge.
+local function clip(soup: Soup, normal: Vector3, limit: number): Soup
+	local result: Soup = { Points = {}, Colors = {}, Lights = {}, Triangles = {} }
+	local known: { [number]: number } = {}
+	local function point(a: number, b: number, alpha: number): number
+		local key = if alpha == 0 then a else math.min(a, b) * 65536 + math.max(a, b)
+		if not known[key] then
+			table.insert(result.Points, soup.Points[a]:Lerp(soup.Points[b], alpha))
+			table.insert(result.Colors, soup.Colors[a]:Lerp(soup.Colors[b], alpha))
+			table.insert(result.Lights, soup.Lights[a] + (soup.Lights[b] - soup.Lights[a]) * alpha)
+			known[key] = #result.Points
+		end
+		return known[key]
+	end
+	for _, triangle in soup.Triangles do
+		local kept: { number } = {}
+		for corner = 1, 3 do
+			local a, b = triangle[corner], triangle[corner % 3 + 1]
+			local da, db = soup.Points[a]:Dot(normal) - limit, soup.Points[b]:Dot(normal) - limit
+			if da <= 0 then table.insert(kept, point(a, a, 0)) end
+			if (da <= 0) ~= (db <= 0) then table.insert(kept, point(a, b, da / (da - db))) end
+		end
+		for corner = 3, #kept do table.insert(result.Triangles, { kept[1], kept[corner - 1], kept[corner] }) end
+	end
+	return result
+end
+
+local function bake(name: string, soup: Soup, colorOf: (index: number) -> Color3): Piece
+	local mesh = assert(AssetService:CreateEditableMesh(), "No mesh memory")
+	local ids: { number }, colors: { number } = {}, {}
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, position in soup.Points do low, high = low:Min(position), high:Max(position) end
+	local center = (low + high) / 2
+	for index, position in soup.Points do
+		ids[index], colors[index] = mesh:AddVertex(position - center), mesh:AddColor(colorOf(index), 1)
+	end
+	for _, t in soup.Triangles do
+		mesh:SetFaceColors(mesh:AddTriangle(ids[t[1]], ids[t[2]], ids[t[3]]), { colors[t[1]], colors[t[2]], colors[t[3]] })
+	end
+	-- Players get a small budget for editable meshes and the reveal needs it too, so keep a frozen copy only.
+	local result, frozen = AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
+	mesh:Destroy()
+	assert(result == Enum.CreateContentResult.Success, "Could not freeze the mesh: " .. tostring(result))
+	local part = AssetService:CreateMeshPartAsync(frozen, { CollisionFidelity = Enum.CollisionFidelity.Box })
+	part.Name = name
+	part.Material = Enum.Material.SmoothPlastic
+	part.Color = Color3.new(1, 1, 1)
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.CastShadow = name ~= "Eyes"
+	return { Part = part, Center = center, Size = part.Size }
+end
+
+local baked: { [string]: Baked } = {}
+for id, species in SPECIES do
+	local ok, problem = pcall(function()
+		local body, eyes = decode(species.Data.Body), decode(species.Data.Eyes)
+		local function gray(from: Soup): (number) -> Color3
+			return function(index)
+				local light = 0.5 + 0.5 * from.Lights[index] ^ 0.6
+				return Color3.new(light, light, light)
+			end
+		end
+		local first, last, half = math.huge, -math.huge, 0
+		for _, position in body.Points do
+			local along = position:Dot(species.Bands)
+			first, last = math.min(first, along), math.max(last, along)
+			half = math.max(half, math.abs(position.X), math.abs(position.Z))
+		end
+		local bands: { Piece } = {}
+		local rest = body
+		for band = 1, CritterSkins.BANDS do
+			local slice = rest
+			if band < CritterSkins.BANDS then
+				local limit = first + (last - first) * band / CritterSkins.BANDS
+				slice, rest = clip(rest, species.Bands, limit), clip(rest, -species.Bands, -limit)
+			end
+			table.insert(bands, bake("Band", slice, gray(slice)))
+		end
+		baked[id] = {
+			Color = bake("Body", body, function(index) return body.Colors[index] end),
+			Tint = bake("Body", body, gray(body)),
+			Gold = bake("Body", body, function(index) return CritterSkins.Gold(body.Lights[index]) end),
+			Eyes = bake("Eyes", eyes, function(index) return eyes.Colors[index] end),
+			Rainbow = bands, Half = half * species.Fit,
+		}
+	end)
+	if not ok then warn(id .. " mesh unavailable: ", problem) end
+end
+
+local function buildMesh(id: string, meshes: Baked, skin: string, scale: number): Critter
+	local model = Instance.new("Model")
+	model.Name = id
+	local parts: { BasePart }, offsets: { CFrame } = {}, {}
+	local fit = SPECIES[id].Fit * scale
+	local function add(piece: Piece)
+		local part = piece.Part:Clone()
+		part.Size = piece.Size * fit
+		table.insert(parts, part)
+		table.insert(offsets, C(piece.Center * fit))
+		part.Parent = model
+	end
+	if skin == "Rainbow" then
+		for _, piece in meshes.Rainbow do add(piece) end
+	else
+		add(if skin == "Normal" then meshes.Color elseif skin == "Gold" then meshes.Gold else meshes.Tint)
+	end
+	model.PrimaryPart = parts[1]
+	CritterSkins.Apply(model, table.clone(parts), skin, scale)
+	add(meshes.Eyes) -- Eyes keep their own colors in every skin.
+	return { Model = model, Parts = parts, Offsets = offsets, Scale = scale, HalfWidth = meshes.Half * scale }
+end
+
 local CritterModel = {}
 
 function CritterModel.Build(id: string, size: string, skin: string): Critter
 	local scale = SIZES[size] or 1
+	if baked[id] and (skin == "Normal" or CritterSkins.Has(skin)) then
+		return buildMesh(id, baked[id], skin, scale)
+	end
 	local tint = SKINS[skin] or BODY[id] or "ffbe51"
 	local model = Instance.new("Model")
 	model.Name = id
